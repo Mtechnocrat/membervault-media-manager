@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "MemberVault Direct Link Capture",
+  "version": "1.0.0",
+  "description": "Send a direct media link you clicked to MemberVault's Download Center.",
+  "permissions": ["contextMenus", "downloads"],
+  "host_permissions": ["http://127.0.0.1:43197/*"],
+  "background": {
+    "service_worker": "service-worker.js"
+  }
+}

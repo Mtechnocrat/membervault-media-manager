@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "composite": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@shared/*": ["electron/shared/*"],
+      "@main/*": ["electron/main/*"]
+    }
+  },
+  "include": [
+    "electron.vite.config.*",
+    "vitest.config.*",
+    "electron/main/**/*",
+    "electron/preload/**/*",
+    "electron/shared/**/*",
+    "tests/**/*"
+  ]
+}

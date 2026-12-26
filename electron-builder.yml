@@ -1,0 +1,44 @@
+appId: com.membervault.desktop
+productName: MemberVault
+protocols:
+  - name: MemberVault Direct Download Link
+    schemes:
+      - membervault
+directories:
+  buildResources: resources
+  output: release
+files:
+  - out/**/*
+  - package.json
+  - node_modules/better-sqlite3/**/*
+  - node_modules/bindings/**/*
+  - node_modules/file-uri-to-path/**/*
+asarUnpack:
+  - '**/*.node'
+  - '**/better-sqlite3/**'
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: '${productName}-${version}-setup.${ext}'
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  deleteAppDataOnUninstall: false
+linux:
+  target:
+    - AppImage
+  category: Education
+  protocols:
+    - name: MemberVault Direct Download Link
+      schemes:
+        - membervault
+  mimeTypes:
+    - x-scheme-handler/membervault
+mac:
+  target:
+    - dmg
+  category: public.app-category.education
