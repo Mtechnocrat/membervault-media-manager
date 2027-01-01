@@ -145,3 +145,22 @@ npm run build
 The download-manager tests open local loopback sockets. Run them in an environment that permits local network connections. See [ARCHITECTURE.md](ARCHITECTURE.md) for the project structure.
 
 CineVault is an independent project and is not affiliated with YouTube, Google, Chrome, Mozilla, or the listed catalogs.
+
+## Publish a release
+
+GitHub Actions builds releases when a version tag matching `vMAJOR.MINOR.PATCH` is pushed. It checks types, lint, and unit tests, then builds Windows, macOS, and Linux installers on standard GitHub-hosted runners and publishes them as GitHub Release assets. Ordinary pushes and pull requests do not package installers. Workflow artifacts are retained for seven days; published release assets stay on the release page.
+
+To publish a release, update the `version` in `package.json`, commit and push that change to `main`, then create and push a matching tag:
+
+```bash
+git switch main
+git pull --ff-only
+# Edit package.json version, then commit and push it.
+git add package.json
+git commit -m "Prepare release v1.1.0"
+git push origin main
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+Replace `1.1.0` with the version set in `package.json`. Watch the **Actions** tab until all three builds and the publish job succeed, then share the GitHub Release page. In repository **Settings → Actions → General**, allow Actions to create releases; the workflow uses its temporary `GITHUB_TOKEN` and needs no personal access token or signing secret. Keep the repository public and use standard runners to avoid Actions compute charges. Windows and macOS installers are unsigned until signing credentials are configured, so those systems may show security prompts.
