@@ -7,9 +7,17 @@ export class ExtensionPresence {
     CatalogBrowser,
     { lastSeen: number; version: string; providerAccess: boolean }
   >();
-  seen(origin: string, version: unknown, providerAccess = false) {
+  seen(origin: string, version: unknown, providerAccess = false, reportedBrowser?: unknown) {
     if (typeof version !== 'string' || !/^\d{1,5}(\.\d{1,5}){1,3}$/.test(version)) return false;
-    const browser = origin.startsWith('moz-extension://') ? 'firefox' : 'chrome';
+    const firefox = origin.startsWith('moz-extension://');
+    if (
+      reportedBrowser !== undefined &&
+      (firefox
+        ? reportedBrowser !== 'firefox'
+        : !['chrome', 'brave'].includes(String(reportedBrowser)))
+    )
+      return false;
+    const browser = firefox ? 'firefox' : reportedBrowser === 'brave' ? 'brave' : 'chrome';
     this.clients.set(browser, { lastSeen: Date.now(), version, providerAccess });
     return true;
   }

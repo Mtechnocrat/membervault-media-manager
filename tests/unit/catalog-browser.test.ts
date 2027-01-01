@@ -17,6 +17,11 @@ describe('Discover browser selection', () => {
       expect(new SettingsRepository(db.open(), '/media').getSettings().catalogBrowser).toBe(
         'firefox'
       );
+      const brave = updateSettingsSchema.parse({ catalogBrowser: 'brave' });
+      settings.setRaw(SETTING_KEYS.CATALOG_BROWSER, brave.catalogBrowser!);
+      expect(new SettingsRepository(db.open(), '/media').getSettings().catalogBrowser).toBe(
+        'brave'
+      );
       expect(updateSettingsSchema.safeParse({ catalogBrowser: 'custom.exe' }).success).toBe(false);
       settings.setRaw(SETTING_KEYS.CATALOG_BROWSER, '../other');
       expect(settings.getSettings().catalogBrowser).toBe('chrome');
@@ -29,7 +34,14 @@ describe('Discover browser selection', () => {
     expect(browserPaths('firefox', 'darwin')).toContain(
       '/Applications/Firefox.app/Contents/MacOS/firefox'
     );
+    expect(browserPaths('brave', 'linux')).toContain('/usr/bin/brave-browser');
+    expect(browserPaths('brave', 'darwin')).toContain(
+      '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser'
+    );
     const env = { ProgramFiles: 'C:\\Program Files' };
+    expect(browserPaths('brave', 'win32', env)).toEqual([
+      'C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe'
+    ]);
     expect(browserPaths('firefox', 'win32', env)).toEqual([
       'C:\\Program Files\\Mozilla Firefox\\firefox.exe'
     ]);

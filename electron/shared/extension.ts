@@ -2,6 +2,7 @@ import type { CatalogBrowser } from './types';
 
 export const setupPages: Record<CatalogBrowser, string> = {
   chrome: 'chrome://extensions/',
+  brave: 'brave://extensions/',
   firefox: 'about:debugging#/runtime/this-firefox'
 };
 export type SetupAction = 'start' | 'folder' | 'path' | 'address';

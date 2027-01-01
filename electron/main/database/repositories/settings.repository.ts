@@ -73,7 +73,11 @@ export class SettingsRepository {
 
     return {
       catalogBrowser:
-        this.getRaw(SETTING_KEYS.CATALOG_BROWSER) === 'firefox' ? 'firefox' : 'chrome',
+        this.getRaw(SETTING_KEYS.CATALOG_BROWSER) === 'firefox'
+          ? 'firefox'
+          : this.getRaw(SETTING_KEYS.CATALOG_BROWSER) === 'brave'
+            ? 'brave'
+            : 'chrome',
       theme,
       defaultImportMode,
       managedMediaDir,

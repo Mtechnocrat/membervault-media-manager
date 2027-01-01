@@ -91,6 +91,7 @@ export function DownloadActivityPage() {
   const [now, setNow] = useState(Date.now);
   const chrome = useBrowserConnection('chrome', !!handoff);
   const firefox = useBrowserConnection('firefox', !!handoff);
+  const brave = useBrowserConnection('brave', !!handoff);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
@@ -118,7 +119,7 @@ export function DownloadActivityPage() {
     handoff.phase === 'interrupted' ||
     handoff.unexpectedPage ||
     handoff.providerStep === 'failed';
-  const connected = chrome.connected || firefox.connected;
+  const connected = chrome.connected || brave.connected || firefox.connected;
   const preview =
     previewEnabled && handoff.preview && now - handoff.preview.at < 12000 ? handoff.preview : null;
   const title = paused

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
-describe.each(['chrome/service-worker.js', 'firefox/background.js'])(
+describe.each(['chrome/service-worker.js', 'brave/service-worker.js', 'firefox/background.js'])(
   '%s automatic browser handoff',
   (script) => {
     function harness(armed: boolean, accepted: boolean) {
@@ -51,7 +51,12 @@ describe.each(['chrome/service-worker.js', 'firefox/background.js'])(
             ? { ok: armed }
             : { status: accepted ? 202 : 422, json: async () => ({ watchId: 'opaque-receipt' }) }
       );
-      runInNewContext(readFileSync('browser-extension/' + script, 'utf8'), {
+      const brave = script.startsWith('brave');
+      const source = readFileSync(
+        'browser-extension/' + (brave ? 'chrome/service-worker.js' : script),
+        'utf8'
+      );
+      runInNewContext((brave ? "globalThis.MEMBER_VAULT_BROWSER = 'brave';\n" : '') + source, {
         AbortSignal,
         importScripts: vi.fn(),
         [firefox ? 'browser' : 'chrome']: {
@@ -65,7 +70,7 @@ describe.each(['chrome/service-worker.js', 'firefox/background.js'])(
             onInstalled: installed,
             onStartup: event,
             getManifest: () => ({
-              version: '1.6.1',
+              version: '1.6.2',
               content_scripts: [{ matches: ['https://moviesmod.ceo/*'] }]
             })
           },
@@ -104,8 +109,11 @@ describe.each(['chrome/service-worker.js', 'firefox/background.js'])(
       await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
       expect(fetch.mock.calls[0][0]).toBe('http://127.0.0.1:43197/hello');
       expect(JSON.parse(fetch.mock.calls[0][1].body!)).toEqual({
-        version: '1.6.1',
-        providerAccess: true
+        version: '1.6.2',
+        providerAccess: true,
+        ...(script.startsWith('firefox')
+          ? {}
+          : { browser: script.startsWith('brave') ? 'brave' : 'chrome' })
       });
       await action.onClicked.addListener.mock.calls[0][0]();
       expect(action.setBadgeText).toHaveBeenCalledWith({ text: 'OK' });
