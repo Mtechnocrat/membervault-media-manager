@@ -14,13 +14,18 @@ export function HandoffBanner({ onSetup }: { onSetup: () => void }) {
   }, [status]);
   const chrome = useBrowserConnection('chrome', status?.phase === 'waiting');
   const firefox = useBrowserConnection('firefox', status?.phase === 'waiting');
+  const brave = useBrowserConnection('brave', status?.phase === 'waiting');
   if (!status) return null;
-  const connected = [chrome.connected && 'Chrome', firefox.connected && 'Firefox']
+  const connected = [
+    chrome.connected && 'Chrome',
+    brave.connected && 'Brave',
+    firefox.connected && 'Firefox'
+  ]
     .filter(Boolean)
     .join(' or ');
   const captureStep = connected
     ? 'Start the download in your open ' + connected + ' tab.'
-    : chrome.offline || firefox.offline
+    : chrome.offline || brave.offline || firefox.offline
       ? 'Local capture is unavailable. Open Extension setup to troubleshoot.'
       : 'No extension detected yet. Click the CineVault toolbar icon in your browser or open Extension setup.';
   const { phase, source, zip, catalog, waitingForCatalog } = status;
@@ -36,7 +41,7 @@ export function HandoffBanner({ onSetup }: { onSetup: () => void }) {
     telegram: 'Telegram selected. Finish in Telegram. App downloads are outside browser capture.',
     failed: 'Both servers reported an error. Choose another link manually.'
   };
-  const helper = [chrome, firefox].some(
+  const helper = [chrome, brave, firefox].some(
     (client) => client.connected && client.status?.providerAccess
   );
   const nextStep = status.unexpectedPage
@@ -48,15 +53,15 @@ export function HandoffBanner({ onSetup }: { onSetup: () => void }) {
       : status.providerStep && connected
         ? helper
           ? instructions[status.providerStep]
-          : 'Allow HTTPS access from the v1.6.1 extension icon, or finish in your browser.'
+          : 'Allow HTTPS access from the v1.6.2 extension icon, or finish in your browser.'
         : catalog
           ? catalog.kind === 'results'
             ? 'Select a title in Discover to open its listing.'
             : 'Choose the quality and file in Discover.'
           : waitingForCatalog && connected
-            ? chrome.supportsCatalog || firefox.supportsCatalog
+            ? chrome.supportsCatalog || brave.supportsCatalog || firefox.supportsCatalog
               ? 'Keep the matching tab visible. Results and file choices will appear in Discover.'
-              : 'Update the extension to version 1.6.1 in Extension setup to return results automatically.'
+              : 'Update the extension to version 1.6.2 in Extension setup to return results automatically.'
             : captureStep;
   const seconds = Math.max(0, Math.ceil((status.expiresAt - now) / 1000));
   const text = {

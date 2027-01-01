@@ -561,7 +561,7 @@ main > div,
   isolation: isolate;
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   background: var(--bg-surface-2);
   border: 1px solid var(--border);
   border-radius: 24px;
@@ -572,14 +572,17 @@ main > div,
   position: absolute;
   z-index: -1;
   inset: 4px auto 4px 4px;
-  width: calc(50% - 4px);
+  width: calc((100% - 8px) / 3);
   transition: transform 0.45s var(--flow);
   border-radius: 20px;
   box-shadow: 0 2px 7px #16152517;
   background: var(--bg-surface);
 }
-.browser-switch[data-browser='firefox']:before {
+.browser-switch[data-browser='brave']:before {
   transform: translateX(100%);
+}
+.browser-switch[data-browser='firefox']:before {
+  transform: translateX(200%);
 }
 .browser-switch button {
   padding: 6px 18px;

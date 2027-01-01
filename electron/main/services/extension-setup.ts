@@ -8,13 +8,18 @@ export async function stageExtension(
   documents: string,
   browser: CatalogBrowser
 ) {
-  const source = join(sourceRoot, 'browser-extension', browser);
+  const source = join(sourceRoot, 'browser-extension', browser === 'brave' ? 'chrome' : browser);
   const manifest = await readFile(join(source, 'manifest.json'));
   const { version } = JSON.parse(manifest.toString());
   if (typeof version !== 'string' || !/^\d+(\.\d+){1,3}$/.test(version))
     throw new Error('Invalid extension version.');
-  const script = browser === 'chrome' ? 'service-worker.js' : 'background.js';
-  const code = await readFile(join(source, script));
+  const script = browser === 'firefox' ? 'background.js' : 'service-worker.js';
+  const sourceCode = await readFile(join(source, script));
+  // Both browsers use Chromium APIs; identify the staged copy in the local heartbeat.
+  const code =
+    browser === 'brave'
+      ? Buffer.concat([Buffer.from("globalThis.MEMBER_VAULT_BROWSER = 'brave';\n"), sourceCode])
+      : sourceCode;
   const folder = join(documents, 'MemberVault', 'Extensions', browser + '-' + version);
   await mkdir(folder, { recursive: true });
   if (!(await lstat(folder)).isDirectory())

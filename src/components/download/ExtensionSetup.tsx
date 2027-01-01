@@ -44,7 +44,7 @@ export function ExtensionSetup() {
           aria-label="Preferred browser"
           data-browser={browser}
         >
-          {(['chrome', 'firefox'] as const).map((name) => (
+          {(['chrome', 'brave', 'firefox'] as const).map((name) => (
             <button
               key={name}
               disabled={!settings || saving || running}
@@ -52,7 +52,7 @@ export function ExtensionSetup() {
               onClick={() => void choose(name)}
               aria-pressed={name === browser}
             >
-              {name === 'chrome' ? 'Chrome' : 'Firefox'}
+              {{ chrome: 'Chrome', brave: 'Brave', firefox: 'Firefox' }[name]}
             </button>
           ))}
         </div>
@@ -77,7 +77,7 @@ function SetupSteps({
   setRunning: (value: boolean) => void;
 }) {
   const firefox = browser === 'firefox';
-  const name = firefox ? 'Firefox' : 'Chrome';
+  const name = { chrome: 'Chrome', brave: 'Brave', firefox: 'Firefox' }[browser];
   const { status, connected, offline, supportsProvider } = useBrowserConnection(browser);
   const [attempt, setAttempt] = useState<'idle' | 'manual' | 'waiting'>('idle');
   const [path, setPath] = useState('');
@@ -112,7 +112,7 @@ function SetupSteps({
       setRunning(false);
     }
   }
-  const unit = firefox ? 'manifest.json' : 'the Chrome folder';
+  const unit = firefox ? 'manifest.json' : 'the ' + name + ' folder';
   return (
     <div className="setup-steps">
       <div className="bridge-status" data-connected={connected} role="status">
@@ -146,7 +146,7 @@ function SetupSteps({
       </div>
       {connected && !supportsProvider && (
         <p className="setup-feedback">
-          Remove the old extension and load version 1.6.1 below for automatic server selection.
+          Remove the old extension and load version 1.6.2 below for automatic server selection.
         </p>
       )}
       {!supportsProvider && (

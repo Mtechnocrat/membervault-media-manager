@@ -39,7 +39,7 @@ export function registerCinemaHandlers(ctx: AppContext) {
       }
     });
   }
-  const browser = z.enum(['chrome', 'firefox']);
+  const browser = z.enum(['chrome', 'brave', 'firefox']);
   register(IPC_CHANNELS.EXTENSION_STATUS, browser, async (name) =>
     ctx.extensionPresence.status(name)
   );

@@ -150,7 +150,11 @@ async function checkMemberVault(showBadge = false) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: AbortSignal.timeout(3500),
-      body: JSON.stringify({ version: chrome.runtime.getManifest().version, providerAccess })
+      body: JSON.stringify({
+        version: chrome.runtime.getManifest().version,
+        providerAccess,
+        browser: globalThis.MEMBER_VAULT_BROWSER === 'brave' ? 'brave' : 'chrome'
+      })
     });
     connected = response.status === 204;
   } catch {

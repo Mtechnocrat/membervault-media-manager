@@ -21,14 +21,18 @@ export function browserPaths(
         root,
         ...(firefox
           ? ['Mozilla Firefox', 'firefox.exe']
-          : ['Google', 'Chrome', 'Application', 'chrome.exe'])
+          : browser === 'brave'
+            ? ['BraveSoftware', 'Brave-Browser', 'Application', 'brave.exe']
+            : ['Google', 'Chrome', 'Application', 'chrome.exe'])
       )
     );
   }
   if (platform === 'darwin') {
     const executable = firefox
       ? 'Firefox.app/Contents/MacOS/firefox'
-      : 'Google Chrome.app/Contents/MacOS/Google Chrome';
+      : browser === 'brave'
+        ? 'Brave Browser.app/Contents/MacOS/Brave Browser'
+        : 'Google Chrome.app/Contents/MacOS/Google Chrome';
     return [join('/Applications', executable), join(homedir(), 'Applications', executable)];
   }
   return firefox
@@ -39,7 +43,14 @@ export function browserPaths(
         '/snap/bin/firefox',
         '/opt/firefox/firefox'
       ]
-    : ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome'];
+    : browser === 'brave'
+      ? [
+          '/usr/bin/brave-browser',
+          '/usr/bin/brave-browser-stable',
+          '/usr/local/bin/brave-browser',
+          '/snap/bin/brave'
+        ]
+      : ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome'];
 }
 
 // Setup addresses are fixed here. Never send a browser-internal address to the OS protocol handler.

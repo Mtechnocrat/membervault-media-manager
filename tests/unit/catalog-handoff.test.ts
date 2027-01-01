@@ -68,15 +68,18 @@ describe('Discover browser tracking', () => {
     handoff.clear();
   });
 
-  it.each(['firefox', 'chrome'])('still opens a new %s tab when requested', async (browser) => {
-    const { handoff, open } = setup(browser);
-    vi.mocked(openInBrowser).mockImplementationOnce(async () => {
-      expect(handoff.current?.phase).toBe('waiting');
-    });
-    expect(await open(search)).toMatchObject({ ok: true });
-    expect(openInBrowser).toHaveBeenCalledExactlyOnceWith(search.url, browser);
-    handoff.clear();
-  });
+  it.each(['firefox', 'chrome', 'brave'])(
+    'still opens a new %s tab when requested',
+    async (browser) => {
+      const { handoff, open } = setup(browser);
+      vi.mocked(openInBrowser).mockImplementationOnce(async () => {
+        expect(handoff.current?.phase).toBe('waiting');
+      });
+      expect(await open(search)).toMatchObject({ ok: true });
+      expect(openInBrowser).toHaveBeenCalledExactlyOnceWith(search.url, browser);
+      handoff.clear();
+    }
+  );
 
   it('clears tracking on launch failure without cancelling a newer selection', async () => {
     const { handoff, open } = setup();

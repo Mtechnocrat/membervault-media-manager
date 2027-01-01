@@ -33,6 +33,6 @@ export function useBrowserConnection(browser: CatalogBrowser, enabled = true) {
   const [major, minor, patch = 0] = status?.version?.split('.').map(Number) ?? [];
   const supportsCatalog = connected && (major > 1 || (major === 1 && minor >= 4));
   const supportsProvider =
-    connected && (major > 1 || (major === 1 && (minor > 6 || (minor === 6 && patch >= 1))));
+    connected && (major > 1 || (major === 1 && (minor > 6 || (minor === 6 && patch >= 2))));
   return { status, connected, offline, supportsCatalog, supportsProvider };
 }

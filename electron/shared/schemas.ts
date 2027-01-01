@@ -187,7 +187,7 @@ export const updateProgressSchema = z.object({
 });
 
 export const updateSettingsSchema = z.object({
-  catalogBrowser: z.enum(['chrome','firefox']).optional(),
+  catalogBrowser: z.enum(['chrome', 'brave', 'firefox']).optional(),
   theme: themeModeSchema.optional(),
   defaultImportMode: storageModeSchema.optional(),
   defaultPlaybackSpeed: z.number().min(0.25).max(4).optional(),

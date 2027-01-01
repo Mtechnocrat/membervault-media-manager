@@ -17,7 +17,7 @@ vi.mock('node:child_process', () => ({
     return child;
   })
 }));
-describe.each(['firefox', 'chrome'] as const)('%s setup', (browser) => {
+describe.each(['firefox', 'chrome', 'brave'] as const)('%s setup', (browser) => {
   it('opens the fixed internal page without a command shell', async () => {
     expect(await openSetupPage(browser)).toBe(true);
     const call = vi.mocked(spawn).mock.calls.at(-1)!;
@@ -32,7 +32,7 @@ describe.each(['firefox', 'chrome'] as const)('%s setup', (browser) => {
       expect(staged.path).toBe(browser === 'firefox' ? path : staged.folder);
       const manifest = JSON.parse(await readFile(path, 'utf8'));
       expect(manifest.host_permissions).toEqual(['http://127.0.0.1/*']);
-      expect(manifest.version).toBe('1.6.1');
+      expect(manifest.version).toBe('1.6.2');
       expect(manifest.optional_host_permissions).toEqual(['https://*/*', '<all_urls>']);
       expect(await readFile(join(staged.folder, 'provider.js'), 'utf8')).toBe(
         await readFile('browser-extension/chrome/provider.js', 'utf8')
@@ -46,7 +46,13 @@ describe.each(['firefox', 'chrome'] as const)('%s setup', (browser) => {
         await readFile('browser-extension/chrome/catalog.js', 'utf8')
       );
       const worker = manifest.background.service_worker ?? manifest.background.scripts[0];
-      expect(await readFile(join(staged.folder, worker), 'utf8')).toContain('43197/hello');
+      const code = await readFile(join(staged.folder, worker), 'utf8');
+      expect(code).toContain('43197/hello');
+      if (browser === 'brave')
+        expect(code).toBe(
+          "globalThis.MEMBER_VAULT_BROWSER = 'brave';\n" +
+            (await readFile('browser-extension/chrome/service-worker.js', 'utf8'))
+        );
       expect(await stageExtension(process.cwd(), documents, browser)).toEqual(staged);
       await writeFile(path, 'custom');
       await expect(stageExtension(process.cwd(), documents, browser)).rejects.toThrow(

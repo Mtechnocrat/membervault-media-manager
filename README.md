@@ -7,7 +7,7 @@ CineVault was previously called MemberVault. Its application data directory, bro
 ## What it does
 
 - Search the configured movie and series catalogs with suggestions and quality choices.
-- Follow supported provider pages in Chrome or Firefox and send compatible downloads to Download Center.
+- Follow supported provider pages in Chrome, Brave, or Firefox and send compatible downloads to Download Center.
 - Show a download timeline, browser snapshots, provider preparation progress when available, and an optional live browser-window view.
 - Save and organize video links, import local videos, resume playback, and use subtitles.
 - Back up and restore your library. ZIP archives remain in Download Center until you extract and import their contents yourself.
@@ -93,15 +93,16 @@ npm run dev
 
 Run `npm run build:linux` to build the configured AppImage. Platform capture behavior can depend on the desktop environment and screen-sharing portal.
 
-## Connect Chrome or Firefox
+## Connect Chrome, Brave, or Firefox
 
-Keep CineVault running. Choose **Browser setup** in the top bar or **Settings → Browser capture** and select Chrome or Firefox. The app remembers that browser for catalog links.
+Keep CineVault running. Choose **Browser setup** in the top bar or **Settings → Browser capture** and select Chrome, Brave, or Firefox. The app remembers that browser for catalog links.
 
 1. Remove an older copy of the MemberVault extension if one is installed. This avoids duplicate download capture.
 2. Click **Copy path & open**. The app creates a versioned extension folder in `Documents/MemberVault/Extensions`, copies the correct path, and requests the browser's extension page.
 3. In Chrome, open `chrome://extensions/`, enable **Developer mode**, choose **Load unpacked**, and select the copied folder. See [Chrome's extension installation guide](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world).
-4. In Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select the copied `manifest.json`. Firefox removes temporary add-ons when it restarts, so repeat this step after restarting Firefox. See [Mozilla's temporary installation guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/).
-5. Allow local access when prompted. Click the extension toolbar icon to check its connection and choose whether to grant optional access to sites. **OK** means CineVault replied. Refresh catalog tabs that were open before installing the extension.
+4. In Brave, open `brave://extensions/`, enable **Developer mode**, choose **Load unpacked**, and select the Brave folder copied by CineVault. Use the Brave setup option even if the Chrome extension is already installed, so CineVault recognizes Brave separately.
+5. In Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select the copied `manifest.json`. Firefox removes temporary add-ons when it restarts, so repeat this step after restarting Firefox. See [Mozilla's temporary installation guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/).
+6. Allow local access when prompted. Click the extension toolbar icon to check its connection and choose whether to grant optional access to sites. **OK** means CineVault replied. Refresh catalog tabs that were open before installing the extension.
 
 The extension can capture supported video downloads while CineVault runs. The optional all-sites permission lets it follow changing provider pages and send snapshots of the active tracked tab to the app on the same computer. If permission is declined, basic direct-link capture remains available, while provider automation and snapshots may be unavailable. Review the browser's permission prompt before granting access.
 
@@ -122,7 +123,7 @@ Provider tracking starts with a 15-minute window and can be extended during clou
 
 The activity view shows reported browser steps and a preparation percentage when the provider exposes one. Extension snapshots update periodically when available.
 
-To see continuous video, click **Start live view** and choose your Chrome or Firefox window in the window picker. Screen sharing is optional and requires your action. The stream stays on your computer, contains video without audio, and stops when you select **Stop live view**, leave the activity view, or the download handoff ends. Use the browser to click or type. If the provider opens a different browser window, stop the view and select the new window.
+To see continuous video, click **Start live view** and choose your Chrome, Brave, or Firefox window in the window picker. Screen sharing is optional and requires your action. The stream stays on your computer, contains video without audio, and stops when you select **Stop live view**, leave the activity view, or the download handoff ends. Use the browser to click or type. If the provider opens a different browser window, stop the view and select the new window.
 
 On macOS, allow screen recording for CineVault in **System Settings → Privacy & Security → Screen & System Audio Recording** if prompted. On Linux, your desktop or screen-sharing portal may ask you to select or permit a window. If a window is minimized, covered, unavailable to the operating system, or closed, the preview can pause or end. You can still follow the activity timeline.
 

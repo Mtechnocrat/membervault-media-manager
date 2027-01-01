@@ -91,6 +91,17 @@ it('isolates browser status and rejects non-extension check-ins', async () => {
   expect((await post('/hello', { version: 'bad' }, 'moz-extension://abc')).status).toBe(400);
   expect((await post('/hello', { version: '1.3.0' }, 'moz-extension://abc')).status).toBe(204);
   expect(bridge.status('chrome').lastSeen).toBeNull();
+  expect(bridge.status('brave').lastSeen).toBeNull();
+  expect((await post('/hello', { version: '1.6.2', browser: 'firefox' })).status).toBe(400);
+  expect(
+    (await post('/hello', { version: '1.6.2', browser: 'brave', providerAccess: true })).status
+  ).toBe(204);
+  expect(bridge.status('brave')).toMatchObject({
+    version: '1.6.2',
+    providerAccess: true,
+    lastSeen: expect.any(Number)
+  });
+  expect(bridge.status('chrome').lastSeen).toBeNull();
   expect(bridge.status('firefox')).toMatchObject({
     listening: true,
     version: '1.3.0',

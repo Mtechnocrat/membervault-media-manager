@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MemberVault Direct Link Capture",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "description": "Return visible results and direct files from a selected catalog page to MemberVault and capture supported downloads.",
   "permissions": [
     "menus",

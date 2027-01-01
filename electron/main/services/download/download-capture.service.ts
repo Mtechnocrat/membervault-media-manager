@@ -196,6 +196,7 @@ export class DownloadCaptureService {
       }
       const payload = JSON.parse(body) as {
         version?: unknown;
+        browser?: unknown;
         providerAccess?: boolean;
         url?: unknown;
         zip?: boolean;
@@ -207,7 +208,8 @@ export class DownloadCaptureService {
         const valid = this.ctx.extensionPresence.seen(
           origin,
           payload.version,
-          payload.providerAccess === true
+          payload.providerAccess === true,
+          payload.browser
         );
         response.writeHead(valid ? 204 : 400).end();
         return;

@@ -243,7 +243,7 @@ export interface PlaybackInfo {
   progress: PlaybackProgress | null;
 }
 
-export type CatalogBrowser = 'chrome' | 'firefox';
+export type CatalogBrowser = 'chrome' | 'brave' | 'firefox';
 
 export interface AppSettings {
   catalogBrowser: CatalogBrowser;
