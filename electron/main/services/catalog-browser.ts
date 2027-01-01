@@ -2,7 +2,7 @@ import { setupPages } from '@shared/extension';
 import { shell } from 'electron';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { join, win32 } from 'node:path';
+import { posix, win32 } from 'node:path';
 import { homedir } from 'node:os';
 import type { CatalogBrowser } from '@shared/types';
 
@@ -33,7 +33,10 @@ export function browserPaths(
       : browser === 'brave'
         ? 'Brave Browser.app/Contents/MacOS/Brave Browser'
         : 'Google Chrome.app/Contents/MacOS/Google Chrome';
-    return [join('/Applications', executable), join(homedir(), 'Applications', executable)];
+    return [
+      posix.join('/Applications', executable),
+      posix.join(homedir().replaceAll('\\', '/'), 'Applications', executable)
+    ];
   }
   return firefox
     ? [
