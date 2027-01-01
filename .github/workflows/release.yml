@@ -48,7 +48,15 @@ jobs:
           npm run lint
 
       - name: Run unit tests
+        if: matrix.platform != 'Windows'
         run: npm test -- --exclude tests/unit/download-manager.test.ts
+
+      - name: Run unit tests on Windows
+        if: matrix.platform == 'Windows'
+        shell: pwsh
+        run: |
+          $env:ELECTRON_RUN_AS_NODE = "1"
+          node_modules/.bin/electron.cmd node_modules/vitest/vitest.mjs run --exclude tests/unit/download-manager.test.ts
 
       - name: Package installer
         run: ${{ matrix.command }}
