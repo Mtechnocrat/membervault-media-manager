@@ -1,5 +1,5 @@
 appId: com.membervault.desktop
-productName: MemberVault
+productName: CineVault
 protocols:
   - name: MemberVault Direct Download Link
     schemes:
@@ -13,6 +13,9 @@ files:
   - node_modules/better-sqlite3/**/*
   - node_modules/bindings/**/*
   - node_modules/file-uri-to-path/**/*
+extraResources:
+  - from: browser-extension
+    to: browser-extension
 asarUnpack:
   - '**/*.node'
   - '**/better-sqlite3/**'

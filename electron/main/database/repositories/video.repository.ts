@@ -226,7 +226,7 @@ export class VideoRepository {
     return new Map(hydrated.map((v) => [v.id, v]));
   }
 
-  public list(filters?: VideoFilters): VideoWithMeta[] {
+  public list(filters?: VideoFilters, includeLegacyNotes=true): VideoWithMeta[] {
     const conditions: string[] = [];
     const params: unknown[] = [];
 
@@ -258,12 +258,10 @@ export class VideoRepository {
           JOIN tags t ON t.id = vt.tag_id
           WHERE vt.video_id = v.id AND LOWER(t.name) LIKE ?
         )
-        OR EXISTS (
-          SELECT 1 FROM notes n
-          WHERE n.video_id = v.id AND LOWER(n.body) LIKE ?
-        )
+        ${includeLegacyNotes ? 'OR EXISTS (SELECT 1 FROM notes n WHERE n.video_id = v.id AND LOWER(n.body) LIKE ?)' : ''}
       )`);
-      params.push(like, like, like, like, like);
+      params.push(like, like, like, like);
+      if(includeLegacyNotes)params.push(like);
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';

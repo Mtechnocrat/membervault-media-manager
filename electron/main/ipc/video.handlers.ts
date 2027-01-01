@@ -44,7 +44,7 @@ export function registerVideoHandlers(ctx: AppContext): void {
     try {
       const parsed = validateInput(videoFiltersSchema, filters);
       if (!parsed.ok) return parsed;
-      return ok(ctx.videoRepo.list(parsed.data));
+      return ok(ctx.videoRepo.list(parsed.data, false));
     } catch (err) {
       return handleUnexpectedError(ctx.logger, 'VIDEOS_LIST', err);
     }
@@ -125,7 +125,11 @@ export function registerVideoHandlers(ctx: AppContext): void {
       if (!parsedId.ok) return parsedId;
       const video = ctx.videoRepo.getById(parsedId.data);
       if (!video || !video.youtubeVideoId) {
-        return fail('NO_YOUTUBE_ID', 'Only YouTube video records can refresh public metadata.', true);
+        return fail(
+          'NO_YOUTUBE_ID',
+          'Only YouTube video records can refresh public metadata.',
+          true
+        );
       }
       const apiKey = readStoredApiKey(ctx);
       if (!apiKey) {

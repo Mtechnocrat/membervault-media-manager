@@ -1,3 +1,4 @@
+import { ExtensionSetup } from '../components/download/ExtensionSetup';
 import { useEffect, useState } from 'react';
 import {
   Database,
@@ -74,10 +75,7 @@ export function SettingsPage() {
       const res = await window.memberVault.backup.exportJson();
       if (!res.ok) notify('error', res.error.message);
       else if (res.data) {
-        notify(
-          'success',
-          `Exported ${res.data.videoCount} videos, ${res.data.playlistCount} playlists, and ${res.data.noteCount} notes.`
-        );
+        notify('success', `Exported ${res.data.videoCount} videos.`);
       }
     } finally {
       setBusyAction(null);
@@ -92,7 +90,7 @@ export function SettingsPage() {
       else if (res.data) {
         notify(
           'success',
-          `Imported ${res.data.videosImported} videos (${res.data.videosSkipped} skipped), ${res.data.playlistsImported} playlists.`
+          `Imported ${res.data.videosImported} videos (${res.data.videosSkipped} skipped).`
         );
         bumpRefresh();
       }
@@ -136,16 +134,17 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="max-w-3xl space-y-6 pb-10">
+    <div className="vault-settings space-y-6 pb-10">
       <div>
         <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
           Settings
         </h1>
         <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
-          Configure appearance, local storage, optional public metadata, and backups.
+          Personalize your library, playback and storage.
         </p>
       </div>
 
+      <ExtensionSetup />
       {/* Appearance */}
       <section className="mv-card space-y-4 p-5">
         <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
@@ -188,7 +187,10 @@ export function SettingsPage() {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+            <label
+              className="mb-1 block text-xs font-medium"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               Default Import Mode
             </label>
             <select
@@ -198,19 +200,20 @@ export function SettingsPage() {
               }
               className="mv-input w-full px-3 py-2 text-xs"
             >
-              <option value="managed_copy">Copy into MemberVault (recommended)</option>
+              <option value="managed_copy">Copy into CineVault (recommended)</option>
               <option value="external_reference">Reference original location</option>
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+            <label
+              className="mb-1 block text-xs font-medium"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               Default Playback Speed
             </label>
             <select
               value={settings?.defaultPlaybackSpeed ?? 1}
-              onChange={(e) =>
-                void updateSetting({ defaultPlaybackSpeed: Number(e.target.value) })
-              }
+              onChange={(e) => void updateSetting({ defaultPlaybackSpeed: Number(e.target.value) })}
               className="mv-input w-full px-3 py-2 text-xs"
             >
               {[0.75, 1, 1.25, 1.5, 1.75, 2].map((s) => (
@@ -224,7 +227,10 @@ export function SettingsPage() {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+            <label
+              className="mb-1 block text-xs font-medium"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               Auto-complete Threshold ({settings?.completionThresholdPercent ?? 90}%)
             </label>
             <input
@@ -236,11 +242,14 @@ export function SettingsPage() {
               onChange={(e) =>
                 void updateSetting({ completionThresholdPercent: Number(e.target.value) })
               }
-              className="w-full accent-indigo-500"
+              className="w-full accent-rose-500"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+            <label
+              className="mb-1 block text-xs font-medium"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               Max Concurrent Downloads ({settings?.maxConcurrentDownloads ?? 2})
             </label>
             <input
@@ -252,7 +261,7 @@ export function SettingsPage() {
               onChange={(e) =>
                 void updateSetting({ maxConcurrentDownloads: Number(e.target.value) })
               }
-              className="w-full accent-indigo-500"
+              className="w-full accent-rose-500"
             />
           </div>
         </div>
@@ -291,8 +300,9 @@ export function SettingsPage() {
           </div>
           {storage && (
             <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              Approximate managed disk usage: <strong>{formatBytes(storage.managedMediaBytes)}</strong>{' '}
-              across {storage.managedFileCount} {storage.managedFileCount === 1 ? 'file' : 'files'}.
+              Approximate managed disk usage:{' '}
+              <strong>{formatBytes(storage.managedMediaBytes)}</strong> across{' '}
+              {storage.managedFileCount} {storage.managedFileCount === 1 ? 'file' : 'files'}.
             </div>
           )}
         </div>
@@ -307,12 +317,15 @@ export function SettingsPage() {
           </h2>
         </div>
 
-        <label className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
+        <label
+          className="flex items-center gap-2 text-xs"
+          style={{ color: 'var(--text-secondary)' }}
+        >
           <input
             type="checkbox"
             checked={includeMediaInBackup}
             onChange={(e) => setIncludeMediaInBackup(e.target.checked)}
-            className="accent-indigo-500"
+            className="accent-rose-500"
           />
           Include managed media files in backup
           {storage && (
@@ -373,7 +386,7 @@ export function SettingsPage() {
         <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
           Used only when you manually click <strong>Refresh Public Info</strong> to fetch public
           metadata through Google&apos;s official API. Members-only or private videos still require
-          manual metadata entry. MemberVault never stores YouTube passwords, cookies, or sessions.
+          manual metadata entry. CineVault never stores YouTube passwords, cookies, or sessions.
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -469,15 +482,14 @@ export function SettingsPage() {
           </button>
         </div>
         <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-          MemberVault is an independent personal learning organizer and is not affiliated with
-          YouTube or Google.
+          CineVault is an independent media library and is not affiliated with YouTube or Google.
         </p>
       </section>
 
       <ConfirmDialog
         open={restoreConfirmOpen}
         title="Restore database from backup?"
-        message="Before restoring, MemberVault will automatically create a safety backup of your current database in your Backups folder. Existing database records will be replaced by the selected backup."
+        message="Before restoring, CineVault will automatically create a safety backup of your current database in your Backups folder. Existing database records will be replaced by the selected backup."
         confirmLabel="Choose Backup & Restore"
         danger
         onConfirm={() => void handleRestoreBackup()}

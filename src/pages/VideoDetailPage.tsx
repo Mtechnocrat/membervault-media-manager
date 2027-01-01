@@ -1,34 +1,20 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
-  Bookmark as BookmarkIcon,
-  Clock,
   Download,
   Edit3,
   ExternalLink,
   Globe,
-  MessageSquare,
   RefreshCw,
   Search,
   Subtitles,
   Trash2,
   Upload
 } from 'lucide-react';
-import type {
-  Bookmark,
-  CompletionStatus,
-  DownloadQueue,
-  Note,
-  PlaybackInfo,
-  VideoWithMeta
-} from '@shared/types';
+import type { CompletionStatus, DownloadQueue, PlaybackInfo, VideoWithMeta } from '@shared/types';
 import { useApp } from '../app/AppContext';
-import {
-  AvailabilityBadge,
-  CompletionBadge,
-  VisibilityBadge
-} from '../components/common/Badges';
+import { AvailabilityBadge, CompletionBadge, VisibilityBadge } from '../components/common/Badges';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { EmptyState } from '../components/common/EmptyState';
 import { LocalVideoPlayer } from '../components/player/LocalVideoPlayer';
@@ -41,7 +27,6 @@ export function VideoDetailPage() {
     initialSeekSeconds,
     clearInitialSeek,
     settings,
-    playlists,
     navigate,
     openEditVideo,
     openImportMedia,
@@ -52,15 +37,7 @@ export function VideoDetailPage() {
 
   const [video, setVideo] = useState<VideoWithMeta | null>(null);
   const [playbackInfo, setPlaybackInfo] = useState<PlaybackInfo | null>(null);
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [loading, setLoading] = useState(true);
-
-  const [noteBody, setNoteBody] = useState('');
-  const [noteTimestamp, setNoteTimestamp] = useState<number | null>(null);
-  const [bookmarkTitle, setBookmarkTitle] = useState('');
-  const [bookmarkTimestamp, setBookmarkTimestamp] = useState<number>(0);
-  const [seekRequest, setSeekRequest] = useState<{ seconds: number; nonce: number } | null>(null);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [refreshingMeta, setRefreshingMeta] = useState(false);
@@ -76,11 +53,7 @@ export function VideoDetailPage() {
   const loadAll = useCallback(async () => {
     if (!selectedVideoId) return;
     setLoading(true);
-    const [vRes, nRes, bRes] = await Promise.all([
-      window.memberVault.videos.get(selectedVideoId),
-      window.memberVault.learning.listNotes(selectedVideoId),
-      window.memberVault.learning.listBookmarks(selectedVideoId)
-    ]);
+    const vRes = await window.memberVault.videos.get(selectedVideoId);
 
     if (vRes.ok) {
       setVideo(vRes.data);
@@ -95,8 +68,6 @@ export function VideoDetailPage() {
       setVideo(null);
     }
 
-    if (nRes.ok) setNotes(nRes.data);
-    if (bRes.ok) setBookmarks(bRes.data);
     setLoading(false);
   }, [selectedVideoId]);
 
@@ -134,39 +105,6 @@ export function VideoDetailPage() {
     const res = await window.memberVault.videos.update(video.id, { completionStatus: status });
     if (!res.ok) notify('error', res.error.message);
     else bumpRefresh();
-  };
-
-  const handleAddNote = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!video || !noteBody.trim()) return;
-    const res = await window.memberVault.learning.createNote({
-      videoId: video.id,
-      body: noteBody.trim(),
-      timestampSeconds: noteTimestamp
-    });
-    if (!res.ok) notify('error', res.error.message);
-    else {
-      setNoteBody('');
-      setNoteTimestamp(null);
-      notify('success', 'Note saved.');
-      void loadAll();
-    }
-  };
-
-  const handleAddBookmark = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!video || !bookmarkTitle.trim()) return;
-    const res = await window.memberVault.learning.createBookmark({
-      videoId: video.id,
-      title: bookmarkTitle.trim(),
-      timestampSeconds: bookmarkTimestamp
-    });
-    if (!res.ok) notify('error', res.error.message);
-    else {
-      setBookmarkTitle('');
-      notify('success', 'Bookmark added.');
-      void loadAll();
-    }
   };
 
   const handleLocateMissing = async () => {
@@ -242,7 +180,6 @@ export function VideoDetailPage() {
     video.progress?.positionSeconds,
     video.progress?.durationSeconds ?? video.durationSeconds
   );
-  const videoPlaylists = playlists.filter((p) => video.playlistIds.includes(p.id));
 
   return (
     <div className="space-y-6 pb-10">
@@ -289,8 +226,8 @@ export function VideoDetailPage() {
       </div>
 
       {/* Media / Online Player Area */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="space-y-5 xl:col-span-2">
+      <div className="grid grid-cols-1 gap-6">
+        <div className="space-y-5">
           {playbackInfo ? (
             <LocalVideoPlayer
               videoId={video.id}
@@ -298,14 +235,6 @@ export function VideoDetailPage() {
               defaultSpeed={settings?.defaultPlaybackSpeed ?? 1}
               initialSeekSeconds={initialSeekSeconds}
               onInitialSeekConsumed={clearInitialSeek}
-              seekRequest={seekRequest}
-              onAddBookmarkAt={(sec) => {
-                setBookmarkTimestamp(sec);
-                setBookmarkTitle((prev) => prev || `Key moment at ${formatDuration(sec)}`);
-              }}
-              onAddNoteAt={(sec) => {
-                setNoteTimestamp(sec);
-              }}
               onAttachSubtitle={() => void handleAttachSubtitle()}
               onProgressSaved={() => {
                 // Soft refresh header stats without tearing down the player
@@ -320,7 +249,10 @@ export function VideoDetailPage() {
               <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
                 Local media file is missing
               </h2>
-              <p className="mt-1 max-w-md text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+              <p
+                className="mt-1 max-w-md text-xs leading-relaxed"
+                style={{ color: 'var(--text-muted)' }}
+              >
                 Expected file: <code>{video.mediaFile.originalFileName}</code>. It may have been
                 moved, renamed, or on a disconnected drive.
               </p>
@@ -351,15 +283,17 @@ export function VideoDetailPage() {
                   <Globe className="h-7 w-7" />
                 </div>
                 <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  Online only — hosted on YouTube
+                  {video.youtubeVideoId ? 'Watch on YouTube' : 'No playable video attached'}
                 </h2>
                 <p
                   className="mt-1.5 max-w-lg text-xs leading-relaxed"
                   style={{ color: 'var(--text-muted)' }}
                 >
-                  {video.visibility === 'members_only'
-                    ? 'This item is labeled Members-only. Open the official YouTube page in your browser where YouTube verifies your membership.'
-                    : 'Open this link on YouTube in your browser. Offline playback is only available for authorized local video files you import.'}
+                  {!video.youtubeVideoId
+                    ? 'Check Download Center for the file. For a ZIP, extract the episodes and import the videos you want to watch.'
+                    : video.visibility === 'members_only'
+                      ? 'This item is labeled Members-only. Open the official YouTube page in your browser where YouTube verifies your membership.'
+                      : 'Open this link on YouTube in your browser. Offline playback is only available for authorized local video files you import.'}
                 </p>
                 <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                   {video.canonicalUrl && (
@@ -370,6 +304,14 @@ export function VideoDetailPage() {
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       Open on YouTube
+                    </button>
+                  )}
+                  {!video.youtubeVideoId && (
+                    <button
+                      className="mv-btn-primary px-4 py-2 text-xs"
+                      onClick={() => navigate('downloads')}
+                    >
+                      Download Center
                     </button>
                   )}
                   {video.authorizedMediaUrl && (
@@ -426,9 +368,15 @@ export function VideoDetailPage() {
               </p>
             )}
 
-            <div className="grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-2" style={{ borderColor: 'var(--border)' }}>
+            <div
+              className="grid grid-cols-1 gap-3 border-t pt-4 sm:grid-cols-2"
+              style={{ borderColor: 'var(--border)' }}
+            >
               <div>
-                <div className="mb-1 text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                <div
+                  className="mb-1 text-[11px] font-medium"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   Completion Status
                 </div>
                 <select
@@ -442,11 +390,17 @@ export function VideoDetailPage() {
                 </select>
               </div>
               <div>
-                <div className="mb-1 text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>
+                <div
+                  className="mb-1 text-[11px] font-medium"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   Playback Progress
                 </div>
                 <div className="mt-1.5 space-y-1">
-                  <div className="flex justify-between text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  <div
+                    className="flex justify-between text-[11px]"
+                    style={{ color: 'var(--text-muted)' }}
+                  >
                     <span>
                       {video.progress
                         ? `${formatDuration(video.progress.positionSeconds)} watched`
@@ -507,214 +461,22 @@ export function VideoDetailPage() {
               </div>
             )}
 
-            {(video.tags.length > 0 || videoPlaylists.length > 0) && (
-              <div className="flex flex-wrap items-center gap-2 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
-                {videoPlaylists.map((pl) => (
-                  <button
-                    key={pl.id}
-                    type="button"
-                    onClick={() => navigate('playlist_detail', { playlistId: pl.id })}
-                    className="rounded-md px-2 py-0.5 text-[11px] font-medium"
-                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-                  >
-                    {pl.name}
-                  </button>
-                ))}
+            {video.tags.length > 0 && (
+              <div
+                className="flex flex-wrap items-center gap-2 border-t pt-3"
+                style={{ borderColor: 'var(--border)' }}
+              >
                 {video.tags.map((t) => (
                   <span
                     key={t.id}
                     className="rounded-md px-2 py-0.5 text-[11px]"
-                    style={{ backgroundColor: 'var(--bg-surface-2)', color: 'var(--text-secondary)' }}
+                    style={{
+                      backgroundColor: 'var(--bg-surface-2)',
+                      color: 'var(--text-secondary)'
+                    }}
                   >
                     #{t.name}
                   </span>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right Column: Notes & Bookmarks */}
-        <div className="space-y-5">
-          {/* Bookmarks */}
-          <div className="mv-card space-y-3 p-4">
-            <div className="flex items-center gap-2">
-              <BookmarkIcon className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-              <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                Bookmarks ({bookmarks.length})
-              </h2>
-            </div>
-
-            {playbackInfo && (
-              <form onSubmit={handleAddBookmark} className="space-y-2">
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    min={0}
-                    value={bookmarkTimestamp}
-                    onChange={(e) => setBookmarkTimestamp(Math.max(0, Number(e.target.value)))}
-                    aria-label="Bookmark timestamp in seconds"
-                    className="mv-input w-20 px-2 py-1.5 font-mono text-xs"
-                  />
-                  <input
-                    type="text"
-                    value={bookmarkTitle}
-                    onChange={(e) => setBookmarkTitle(e.target.value)}
-                    placeholder="Bookmark label..."
-                    className="mv-input min-w-0 flex-1 px-2.5 py-1.5 text-xs"
-                  />
-                </div>
-                <button type="submit" className="mv-btn-secondary w-full py-1.5 text-xs">
-                  Add Bookmark at {formatDuration(bookmarkTimestamp)}
-                </button>
-              </form>
-            )}
-
-            {bookmarks.length === 0 ? (
-              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                {playbackInfo
-                  ? 'Add timestamped bookmarks to jump directly to key moments.'
-                  : 'Bookmarks are available when local media is attached.'}
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {bookmarks.map((bm) => (
-                  <div
-                    key={bm.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2"
-                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-surface-2)' }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSeekRequest({ seconds: bm.timestampSeconds, nonce: Date.now() })
-                      }
-                      className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs hover:text-indigo-400"
-                    >
-                      <span
-                        className="shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px]"
-                        style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-                      >
-                        {formatDuration(bm.timestampSeconds)}
-                      </span>
-                      <span className="truncate" style={{ color: 'var(--text-primary)' }}>
-                        {bm.title}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const res = await window.memberVault.learning.removeBookmark(bm.id);
-                        if (res.ok) void loadAll();
-                      }}
-                      aria-label="Delete bookmark"
-                      className="rounded p-1 hover:bg-red-500/15 hover:text-red-400"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Notes */}
-          <div className="mv-card space-y-3 p-4">
-            <div className="flex items-center gap-2">
-              <MessageSquare className="h-4 w-4" style={{ color: 'var(--accent)' }} />
-              <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                Notes ({notes.length})
-              </h2>
-            </div>
-
-            <form onSubmit={handleAddNote} className="space-y-2">
-              {noteTimestamp !== null && (
-                <div className="flex items-center justify-between text-[11px]">
-                  <span
-                    className="inline-flex items-center gap-1 rounded px-2 py-0.5 font-mono"
-                    style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-                  >
-                    <Clock className="h-3 w-3" />
-                    Linked to {formatDuration(noteTimestamp)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setNoteTimestamp(null)}
-                    className="hover:underline"
-                    style={{ color: 'var(--text-muted)' }}
-                  >
-                    Clear timestamp
-                  </button>
-                </div>
-              )}
-              <textarea
-                value={noteBody}
-                onChange={(e) => setNoteBody(e.target.value)}
-                rows={3}
-                placeholder="Write a note, summary, or question..."
-                className="mv-input w-full resize-none px-3 py-2 text-xs"
-              />
-              <button
-                type="submit"
-                disabled={!noteBody.trim()}
-                className="mv-btn-primary w-full py-1.5 text-xs"
-              >
-                Save Note
-              </button>
-            </form>
-
-            {notes.length === 0 ? (
-              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                Notes work for both online-only YouTube links and local videos.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {notes.map((n) => (
-                  <div
-                    key={n.id}
-                    className="rounded-lg border p-3"
-                    style={{ borderColor: 'var(--border)', backgroundColor: 'var(--bg-surface-2)' }}
-                  >
-                    <div className="mb-1.5 flex items-center justify-between gap-2">
-                      {n.timestampSeconds !== null ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            playbackInfo &&
-                            setSeekRequest({ seconds: n.timestampSeconds!, nonce: Date.now() })
-                          }
-                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px]"
-                          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-                        >
-                          <Clock className="h-2.5 w-2.5" />
-                          {formatDuration(n.timestampSeconds)}
-                        </button>
-                      ) : (
-                        <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                          {formatDate(n.createdAt)}
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const res = await window.memberVault.learning.removeNote(n.id);
-                          if (res.ok) void loadAll();
-                        }}
-                        aria-label="Delete note"
-                        className="rounded p-1 hover:bg-red-500/15 hover:text-red-400"
-                        style={{ color: 'var(--text-muted)' }}
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </div>
-                    <p
-                      className="whitespace-pre-wrap text-xs leading-relaxed"
-                      style={{ color: 'var(--text-secondary)' }}
-                    >
-                      {n.body}
-                    </p>
-                  </div>
                 ))}
               </div>
             )}
@@ -725,7 +487,7 @@ export function VideoDetailPage() {
       <ConfirmDialog
         open={deleteOpen}
         title="Remove library record?"
-        message={`Remove "${video.title}" from MemberVault? Notes, bookmarks, and playlist links will be removed. Local media files on disk will NOT be deleted.`}
+        message={`Remove "${video.title}" from CineVault? Local media files on disk will NOT be deleted.`}
         confirmLabel="Remove Record"
         danger
         onConfirm={() => void handleDeleteVideo()}

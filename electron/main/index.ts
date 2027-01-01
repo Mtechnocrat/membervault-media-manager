@@ -9,6 +9,7 @@ import {
 import { AppContext } from './ipc/context';
 import { registerAllIpcHandlers } from './ipc/register-handlers';
 import { createMainWindow } from './windows/create-main-window';
+import { installBrowserPreview } from './services/browser-preview.service';
 import { DownloadCaptureService } from './services/download/download-capture.service';
 
 // Must be called before app 'ready'
@@ -61,7 +62,9 @@ function receiveCapturedMediaUrl(sourceUrl: string): void {
     try {
       const probe = await appCtx!.downloadManager.probeUrl(sourceUrl);
       if (!probe.downloadable) {
-        logger?.warn(`Ignored captured URL that is not a direct supported media file: ${probe.reason}`);
+        logger?.warn(
+          `Ignored captured URL that is not a direct supported media file: ${probe.reason}`
+        );
         appCtx!.requestDownloadsCenter(
           `Link was not queued: ${probe.reason ?? 'not a supported direct media file.'}`
         );
@@ -72,7 +75,9 @@ function receiveCapturedMediaUrl(sourceUrl: string): void {
         title: probe.fileName?.replace(/\.[^.]+$/, '')
       });
       logger?.info(`Queued captured direct media link: ${item.id}`);
-      appCtx!.requestDownloadsCenter(`Added “${item.fileName ?? item.videoTitle}” to Download Center.`);
+      appCtx!.requestDownloadsCenter(
+        `Added “${item.fileName ?? item.videoTitle}” to Download Center.`
+      );
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       logger?.warn(`Could not queue captured media link: ${message}`);
@@ -140,7 +145,9 @@ function bootstrap(): void {
   if (app.isPackaged) {
     protocolRegistered = app.setAsDefaultProtocolClient('membervault');
   } else {
-    protocolRegistered = app.setAsDefaultProtocolClient('membervault', process.execPath, [process.argv[1] ?? '']);
+    protocolRegistered = app.setAsDefaultProtocolClient('membervault', process.execPath, [
+      process.argv[1] ?? ''
+    ]);
   }
   const paths = initAppPaths(app.getPath('userData'));
   logger = new Logger(paths.logsDir);
@@ -156,6 +163,7 @@ function bootstrap(): void {
   attachMediaProtocolHandler(ctx.mediaRepo, logger);
   registerAllIpcHandlers(ctx);
   applyContentSecurityPolicy();
+  installBrowserPreview(() => mainWindow);
 
   // Verify local media availability and recover interrupted downloads on startup
   ctx.mediaImportService.verifyAllMediaFiles();
@@ -178,10 +186,13 @@ function bootstrap(): void {
 }
 
 if (hasSingleInstanceLock) {
-  app.whenReady().then(bootstrap).catch((err) => {
-    logger?.error(`Bootstrap failure: ${err instanceof Error ? err.message : 'Unknown error'}`);
-    app.quit();
-  });
+  app
+    .whenReady()
+    .then(bootstrap)
+    .catch((err) => {
+      logger?.error(`Bootstrap failure: ${err instanceof Error ? err.message : 'Unknown error'}`);
+      app.quit();
+    });
 }
 
 app.on('window-all-closed', () => {
@@ -205,9 +216,7 @@ app.on('before-quit', (event) => {
       await downloadCaptureService?.stop();
       await appCtx?.downloadManager.shutdownAsync();
     } catch (err) {
-      logger?.error(
-        `Shutdown error: ${err instanceof Error ? err.message : 'Unknown error'}`
-      );
+      logger?.error(`Shutdown error: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
       dbManager?.close();
       shutdownCompleted = true;

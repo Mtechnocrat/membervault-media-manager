@@ -1,3 +1,5 @@
+import { ExtensionPresence } from '../services/download/extension-presence';
+import { BrowserHandoffService } from '../services/download/browser-handoff';
 import type { BrowserWindow } from 'electron';
 import type { DatabaseManager } from '../database/connection';
 import { VideoRepository } from '../database/repositories/video.repository';
@@ -17,6 +19,11 @@ import type { Logger } from '../services/logger.service';
 import type { AppPaths } from '../utils/paths';
 
 export class AppContext {
+  public readonly extensionPresence = new ExtensionPresence();
+  public readonly handoff = new BrowserHandoffService((status) => {
+    const win = this.getMainWindow();
+    if (win && !win.isDestroyed()) win.webContents.send(IPC_CHANNELS.HANDOFF_CHANGED, status);
+  });
   private pendingDownloadsCenterNotice: string | null = null;
   public videoRepo!: VideoRepository;
   public playlistRepo!: PlaylistRepository;

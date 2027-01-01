@@ -20,6 +20,8 @@ import type {
 } from './download-provider';
 
 const MIME_TO_EXT: Record<string, string> = {
+  'application/zip': '.zip',
+  'application/x-zip-compressed': '.zip',
   'video/mp4': '.mp4',
   'video/webm': '.webm',
   'video/ogg': '.ogg',
@@ -37,6 +39,15 @@ export interface AuthorizedHttpProviderOptions {
    * Optional DNS lookup override for deterministic security/rebinding tests.
    */
   dnsLookup?: DnsLookupFn;
+}
+
+function responseType(name: string, mime: string) {
+  if (
+    /\.zip$/i.test(name) &&
+    ['application/zip', 'application/x-zip-compressed', 'application/octet-stream'].includes(mime)
+  )
+    return 'application/zip';
+  return mime === 'application/octet-stream' ? getMimeTypeForFile(name) : mime;
 }
 
 function getHeaderString(headers: http.IncomingHttpHeaders, name: string): string | null {
@@ -71,7 +82,11 @@ export class AuthorizedHttpProvider implements DownloadProvider {
     return isSyntaxAllowedUrl(url, this.allowLoopbackHttpForTesting);
   }
 
-  private extractFileName(urlStr: string, contentDisposition: string | null, mimeType: string): string {
+  private extractFileName(
+    urlStr: string,
+    contentDisposition: string | null,
+    mimeType: string
+  ): string {
     if (contentDisposition) {
       const utf8Match = contentDisposition.match(/filename\*\s*=\s*UTF-8''([^;\r\n]+)/i);
       if (utf8Match?.[1]) {
@@ -103,11 +118,13 @@ export class AuthorizedHttpProvider implements DownloadProvider {
 
   private isSupportedMedia(fileName: string, mimeType: string): boolean {
     const lowerMime = mimeType.split(';')[0]?.trim().toLowerCase() ?? '';
-    if (lowerMime.startsWith('video/')) return true;
+    // Recheck both fields on GET, even if HEAD reported a safe video.
     const ext = path.extname(fileName).toLowerCase();
-    if (ext in SUPPORTED_VIDEO_EXTENSIONS) return true;
-    if (lowerMime === 'application/octet-stream' && ext in SUPPORTED_VIDEO_EXTENSIONS) return true;
-    return false;
+    if (ext === '.zip') return lowerMime === 'application/zip';
+    return (
+      ext in SUPPORTED_VIDEO_EXTENSIONS &&
+      (lowerMime.startsWith('video/') || lowerMime === 'application/octet-stream')
+    );
   }
 
   /**
@@ -177,11 +194,7 @@ export class AuthorizedHttpProvider implements DownloadProvider {
           return;
         }
         reject(
-          new DownloadError(
-            'NETWORK_ERROR',
-            err.message || 'Network connection error.',
-            true
-          )
+          new DownloadError('NETWORK_ERROR', err.message || 'Network connection error.', true)
         );
       });
 
@@ -312,7 +325,8 @@ export class AuthorizedHttpProvider implements DownloadProvider {
         };
       }
 
-      const rawMime = getHeaderString(response.headers, 'content-type') ?? 'application/octet-stream';
+      const rawMime =
+        getHeaderString(response.headers, 'content-type') ?? 'application/octet-stream';
       const mimeBase = rawMime.split(';')[0]?.trim().toLowerCase() || 'application/octet-stream';
       const fileName = this.extractFileName(
         finalUrl,
@@ -321,7 +335,9 @@ export class AuthorizedHttpProvider implements DownloadProvider {
       );
 
       let totalBytes: number | null = null;
-      const parsedRange = parseContentRangeHeader(getHeaderString(response.headers, 'content-range'));
+      const parsedRange = parseContentRangeHeader(
+        getHeaderString(response.headers, 'content-range')
+      );
       if (parsedRange?.total !== null && parsedRange?.total !== undefined) {
         totalBytes = parsedRange.total;
       } else {
@@ -333,8 +349,7 @@ export class AuthorizedHttpProvider implements DownloadProvider {
 
       const acceptRanges = (getHeaderString(response.headers, 'accept-ranges') ?? '').toLowerCase();
       const supportsRange = acceptRanges.includes('bytes') || status === 206;
-      const resolvedMime =
-        mimeBase === 'application/octet-stream' ? getMimeTypeForFile(fileName) : mimeBase;
+      const resolvedMime = responseType(fileName, mimeBase);
 
       if (!this.isSupportedMedia(fileName, resolvedMime)) {
         return {
@@ -344,7 +359,7 @@ export class AuthorizedHttpProvider implements DownloadProvider {
           mimeType: resolvedMime,
           totalBytes,
           supportsRange,
-          reason: `Unsupported media type (${resolvedMime}). Provide a direct MP4, WebM, MOV, MKV, or OGG URL.`
+          reason: `Unsupported media type (${resolvedMime}). Provide a direct MP4, WebM, MOV, MKV, OGG or ZIP URL.`
         };
       }
 
@@ -401,8 +416,7 @@ export class AuthorizedHttpProvider implements DownloadProvider {
           (parsedRange.total === null || parsedRange.end === parsedRange.total - 1);
         const rangeLengthMatches =
           parsedRange !== null &&
-          (contentLength === null ||
-            contentLength === parsedRange.end - parsedRange.start + 1);
+          (contentLength === null || contentLength === parsedRange.end - parsedRange.start + 1);
 
         if (rangeMatchesOffset && rangeLengthMatches) {
           isResuming = true;
@@ -411,12 +425,7 @@ export class AuthorizedHttpProvider implements DownloadProvider {
           response.resume();
           response.destroy();
           resumeOffset = 0;
-          const fresh = await this.requestWithSafeRedirects(
-            request.url,
-            'GET',
-            {},
-            request.signal
-          );
+          const fresh = await this.requestWithSafeRedirects(request.url, 'GET', {}, request.signal);
           response = fresh.response;
           finalUrl = fresh.finalUrl;
           status = response.statusCode ?? 0;
@@ -427,12 +436,7 @@ export class AuthorizedHttpProvider implements DownloadProvider {
         response.resume();
         response.destroy();
         resumeOffset = 0;
-        const fresh = await this.requestWithSafeRedirects(
-          request.url,
-          'GET',
-          {},
-          request.signal
-        );
+        const fresh = await this.requestWithSafeRedirects(request.url, 'GET', {}, request.signal);
         response = fresh.response;
         finalUrl = fresh.finalUrl;
         status = response.statusCode ?? 0;
@@ -456,7 +460,10 @@ export class AuthorizedHttpProvider implements DownloadProvider {
     // If a non-resume request somehow got 206 with non-zero start, fail safely
     if (
       status === 206 &&
-      (!parsedRange || parsedRange.start !== 0 || parsedRange.total === null || parsedRange.end !== parsedRange.total - 1)
+      (!parsedRange ||
+        parsedRange.start !== 0 ||
+        parsedRange.total === null ||
+        parsedRange.end !== parsedRange.total - 1)
     ) {
       response.resume();
       response.destroy();
@@ -474,15 +481,14 @@ export class AuthorizedHttpProvider implements DownloadProvider {
       getHeaderString(response.headers, 'content-disposition'),
       mimeBase
     );
-    const resolvedMime =
-      mimeBase === 'application/octet-stream' ? getMimeTypeForFile(fileName) : mimeBase;
+    const resolvedMime = responseType(fileName, mimeBase);
 
     if (!this.isSupportedMedia(fileName, resolvedMime)) {
       response.resume();
       response.destroy();
       throw new DownloadError(
         'UNSUPPORTED_MEDIA',
-        `Unsupported media content type (${resolvedMime}). Only supported video formats may be downloaded.`,
+        `Unsupported media content type (${resolvedMime}). Choose a supported video or ZIP archive.`,
         false
       );
     }

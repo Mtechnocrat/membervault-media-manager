@@ -1,3 +1,4 @@
+import type { BrowserHandoff } from '@shared/cinema';
 import {
   createContext,
   useCallback,
@@ -7,44 +8,29 @@ import {
   useState,
   type ReactNode
 } from 'react';
-import type { AppSettings, PlaylistSummary, ThemeMode, VideoWithMeta } from '@shared/types';
+import type { AppSettings, ThemeMode, VideoWithMeta } from '@shared/types';
 import { ToastContainer, type ToastMessage } from '../components/common/Toast';
 
 export type RoutePage =
-  | 'dashboard'
-  | 'library'
-  | 'playlists'
-  | 'playlist_detail'
-  | 'offline'
-  | 'downloads'
-  | 'notes'
-  | 'video_detail'
-  | 'settings';
+  'activity' | 'cinema' | 'library' | 'offline' | 'downloads' | 'video_detail' | 'settings';
 
 interface ImportModalOptions {
   targetVideo?: VideoWithMeta | null;
-  defaultPlaylistId?: string | null;
 }
 
 interface AppContextValue {
+  handoff: BrowserHandoff | null;
   page: RoutePage;
   selectedVideoId: string | null;
-  selectedPlaylistId: string | null;
   initialSeekSeconds: number | null;
   globalSearch: string;
   setGlobalSearch: (q: string) => void;
-  navigate: (
-    page: RoutePage,
-    opts?: { videoId?: string; playlistId?: string; seekSeconds?: number | null }
-  ) => void;
+  navigate: (page: RoutePage, opts?: { videoId?: string; seekSeconds?: number | null }) => void;
   clearInitialSeek: () => void;
 
   settings: AppSettings | null;
   reloadSettings: () => Promise<void>;
   applyTheme: (theme: ThemeMode) => void;
-
-  playlists: PlaylistSummary[];
-  reloadPlaylists: () => Promise<void>;
 
   librarySummary: { total: number; offline: number };
   reloadSummary: () => Promise<void>;
@@ -55,32 +41,42 @@ interface AppContextValue {
 
   notify: (kind: 'success' | 'error' | 'info', text: string) => void;
 
-  videoModal: { open: boolean; editing: VideoWithMeta | null; defaultPlaylistId: string | null };
-  openAddVideo: (defaultPlaylistId?: string | null) => void;
+  videoModal: { open: boolean; editing: VideoWithMeta | null };
+  openAddVideo: () => void;
   openEditVideo: (video: VideoWithMeta) => void;
   closeVideoModal: () => void;
 
   importModal: { open: boolean; options: ImportModalOptions };
   openImportMedia: (options?: ImportModalOptions) => void;
   closeImportModal: () => void;
-
-  playlistModal: { open: boolean; editing: PlaylistSummary | null };
-  openCreatePlaylist: () => void;
-  openEditPlaylist: (playlist: PlaylistSummary) => void;
-  closePlaylistModal: () => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [page, setPage] = useState<RoutePage>('dashboard');
+  const [handoff, setHandoff] = useState<BrowserHandoff | null>(null);
+  useEffect(() => {
+    let stale = false;
+    const api = window.memberVault.cinema;
+    const unsubscribe = api.onHandoff((next) => {
+      stale = true;
+      setHandoff(next);
+    });
+    void api.status().then((result) => {
+      if (!stale && result.ok) setHandoff(result.data);
+    });
+    return () => {
+      stale = true;
+      unsubscribe();
+    };
+  }, []);
+
+  const [page, setPage] = useState<RoutePage>('cinema');
   const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null);
-  const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
   const [initialSeekSeconds, setInitialSeekSeconds] = useState<number | null>(null);
   const [globalSearch, setGlobalSearch] = useState('');
 
   const [settings, setSettings] = useState<AppSettings | null>(null);
-  const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
   const [librarySummary, setLibrarySummary] = useState({ total: 0, offline: 0 });
   const [activeDownloadsCount, setActiveDownloadsCount] = useState(0);
   const [refreshToken, setRefreshToken] = useState(0);
@@ -90,18 +86,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [videoModal, setVideoModal] = useState<{
     open: boolean;
     editing: VideoWithMeta | null;
-    defaultPlaylistId: string | null;
-  }>({ open: false, editing: null, defaultPlaylistId: null });
+  }>({ open: false, editing: null });
 
   const [importModal, setImportModal] = useState<{
     open: boolean;
     options: ImportModalOptions;
   }>({ open: false, options: {} });
-
-  const [playlistModal, setPlaylistModal] = useState<{
-    open: boolean;
-    editing: PlaylistSummary | null;
-  }>({ open: false, editing: null });
 
   const notify = useCallback((kind: 'success' | 'error' | 'info', text: string) => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -133,11 +123,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [applyTheme]);
 
-  const reloadPlaylists = useCallback(async () => {
-    const res = await window.memberVault.playlists.list();
-    if (res.ok) setPlaylists(res.data);
-  }, []);
-
   const reloadSummary = useCallback(async () => {
     const [dashRes, dlRes] = await Promise.all([
       window.memberVault.dashboard.get(),
@@ -162,7 +147,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (evt.status === 'completed' || evt.status === 'failed' || evt.status === 'cancelled') {
         void reloadSummary();
         if (evt.status === 'completed') {
-          notify('success', 'Authorized download completed and is now Available offline.');
+          notify('success', 'Download complete. Find it in Download Center.');
           setRefreshToken((n) => n + 1);
         }
       }
@@ -179,9 +164,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [reloadSettings]);
 
   useEffect(() => {
-    void reloadPlaylists();
     void reloadSummary();
-  }, [refreshToken, reloadPlaylists, reloadSummary]);
+  }, [refreshToken, reloadSummary]);
 
   useEffect(() => {
     if (settings?.theme !== 'system') return;
@@ -192,12 +176,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [settings?.theme, applyTheme]);
 
   const navigate = useCallback(
-    (
-      nextPage: RoutePage,
-      opts?: { videoId?: string; playlistId?: string; seekSeconds?: number | null }
-    ) => {
+    (nextPage: RoutePage, opts?: { videoId?: string; seekSeconds?: number | null }) => {
       if (opts?.videoId !== undefined) setSelectedVideoId(opts.videoId);
-      if (opts?.playlistId !== undefined) setSelectedPlaylistId(opts.playlistId);
       setInitialSeekSeconds(opts?.seekSeconds ?? null);
       setPage(nextPage);
     },
@@ -221,16 +201,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setInitialSeekSeconds(null);
   }, []);
 
-  const openAddVideo = useCallback((defaultPlaylistId: string | null = null) => {
-    setVideoModal({ open: true, editing: null, defaultPlaylistId });
+  const openAddVideo = useCallback(() => {
+    setVideoModal({ open: true, editing: null });
   }, []);
 
   const openEditVideo = useCallback((video: VideoWithMeta) => {
-    setVideoModal({ open: true, editing: video, defaultPlaylistId: null });
+    setVideoModal({ open: true, editing: video });
   }, []);
 
   const closeVideoModal = useCallback(() => {
-    setVideoModal({ open: false, editing: null, defaultPlaylistId: null });
+    setVideoModal({ open: false, editing: null });
   }, []);
 
   const openImportMedia = useCallback((options: ImportModalOptions = {}) => {
@@ -241,23 +221,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setImportModal({ open: false, options: {} });
   }, []);
 
-  const openCreatePlaylist = useCallback(() => {
-    setPlaylistModal({ open: true, editing: null });
-  }, []);
-
-  const openEditPlaylist = useCallback((playlist: PlaylistSummary) => {
-    setPlaylistModal({ open: true, editing: playlist });
-  }, []);
-
-  const closePlaylistModal = useCallback(() => {
-    setPlaylistModal({ open: false, editing: null });
-  }, []);
-
   const value = useMemo<AppContextValue>(
     () => ({
+      handoff,
       page,
       selectedVideoId,
-      selectedPlaylistId,
       initialSeekSeconds,
       globalSearch,
       setGlobalSearch,
@@ -266,8 +234,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       settings,
       reloadSettings,
       applyTheme,
-      playlists,
-      reloadPlaylists,
       librarySummary,
       reloadSummary,
       activeDownloadsCount,
@@ -280,16 +246,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       closeVideoModal,
       importModal,
       openImportMedia,
-      closeImportModal,
-      playlistModal,
-      openCreatePlaylist,
-      openEditPlaylist,
-      closePlaylistModal
+      closeImportModal
     }),
     [
+      handoff,
       page,
       selectedVideoId,
-      selectedPlaylistId,
       initialSeekSeconds,
       globalSearch,
       navigate,
@@ -297,8 +259,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       settings,
       reloadSettings,
       applyTheme,
-      playlists,
-      reloadPlaylists,
       librarySummary,
       reloadSummary,
       activeDownloadsCount,
@@ -311,11 +271,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       closeVideoModal,
       importModal,
       openImportMedia,
-      closeImportModal,
-      playlistModal,
-      openCreatePlaylist,
-      openEditPlaylist,
-      closePlaylistModal
+      closeImportModal
     ]
   );
 

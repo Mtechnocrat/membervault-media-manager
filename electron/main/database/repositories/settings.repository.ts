@@ -2,6 +2,7 @@ import type Database from 'better-sqlite3';
 import type { AppSettings, StorageMode, ThemeMode } from '@shared/types';
 
 export const SETTING_KEYS = {
+  CATALOG_BROWSER: 'catalog_browser',
   THEME: 'theme',
   DEFAULT_IMPORT_MODE: 'default_import_mode',
   MANAGED_MEDIA_DIR: 'managed_media_dir',
@@ -20,8 +21,7 @@ export class SettingsRepository {
 
   public getRaw(key: string): string | null {
     const row = this.db.prepare('SELECT value FROM app_settings WHERE key = ?').get(key) as
-      | { value: string }
-      | undefined;
+      { value: string } | undefined;
     return row ? row.value : null;
   }
 
@@ -72,6 +72,8 @@ export class SettingsRepository {
     const youtubeApiKeyConfigured = Boolean(this.getRaw(SETTING_KEYS.YOUTUBE_API_KEY));
 
     return {
+      catalogBrowser:
+        this.getRaw(SETTING_KEYS.CATALOG_BROWSER) === 'firefox' ? 'firefox' : 'chrome',
       theme,
       defaultImportMode,
       managedMediaDir,

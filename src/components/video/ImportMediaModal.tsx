@@ -6,8 +6,7 @@ import { formatBytes } from '../../utils/format';
 import { Modal } from '../common/Modal';
 
 export function ImportMediaModal() {
-  const { importModal, closeImportModal, settings, playlists, bumpRefresh, notify, navigate } =
-    useApp();
+  const { importModal, closeImportModal, settings, bumpRefresh, notify, navigate } = useApp();
   const targetVideo = importModal.options.targetVideo ?? null;
 
   const [picked, setPicked] = useState<PickedMediaFile | null>(null);
@@ -16,7 +15,6 @@ export function ImportMediaModal() {
   const [channelName, setChannelName] = useState('');
   const [description, setDescription] = useState('');
   const [tagsInput, setTagsInput] = useState('');
-  const [selectedPlaylists, setSelectedPlaylists] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,11 +26,8 @@ export function ImportMediaModal() {
     setChannelName(targetVideo?.channelName ?? '');
     setDescription(targetVideo?.description ?? '');
     setTagsInput('');
-    setSelectedPlaylists(
-      importModal.options.defaultPlaylistId ? [importModal.options.defaultPlaylistId] : []
-    );
     setError(null);
-  }, [importModal.open, settings?.defaultImportMode, targetVideo, importModal.options.defaultPlaylistId]);
+  }, [importModal.open, settings?.defaultImportMode, targetVideo]);
 
   const handlePickFile = async () => {
     setError(null);
@@ -47,12 +42,6 @@ export function ImportMediaModal() {
       const base = res.data.fileName.replace(/\.[^.]+$/, '');
       setTitle(base);
     }
-  };
-
-  const togglePlaylist = (id: string) => {
-    setSelectedPlaylists((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -87,7 +76,6 @@ export function ImportMediaModal() {
         title: targetVideo ? undefined : title.trim(),
         channelName: targetVideo ? undefined : channelName.trim() || undefined,
         description: targetVideo ? undefined : description.trim() || undefined,
-        playlistIds: targetVideo ? undefined : selectedPlaylists,
         tags: targetVideo ? undefined : tags
       });
 
@@ -100,7 +88,7 @@ export function ImportMediaModal() {
       notify(
         'success',
         storageMode === 'managed_copy'
-          ? 'Media copied to MemberVault and marked Available offline.'
+          ? 'Media copied to CineVault and marked Available offline.'
           : 'Media referenced locally and marked Available offline.'
       );
       bumpRefresh();
@@ -126,13 +114,16 @@ export function ImportMediaModal() {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+          <label
+            className="mb-1.5 block text-xs font-medium"
+            style={{ color: 'var(--text-secondary)' }}
+          >
             Video File *
           </label>
           <button
             type="button"
             onClick={handlePickFile}
-            className="flex w-full items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-4 text-left transition hover:border-indigo-500"
+            className="flex w-full items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-4 text-left transition hover:border-rose-500"
             style={{
               backgroundColor: 'var(--bg-surface-2)',
               borderColor: 'var(--border-strong)'
@@ -144,7 +135,10 @@ export function ImportMediaModal() {
                 style={{ color: picked ? 'var(--success)' : 'var(--accent)' }}
               />
               <div className="min-w-0">
-                <div className="truncate text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                <div
+                  className="truncate text-sm font-medium"
+                  style={{ color: 'var(--text-primary)' }}
+                >
                   {picked ? picked.fileName : 'Choose a local video file...'}
                 </div>
                 <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -159,7 +153,10 @@ export function ImportMediaModal() {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+          <label
+            className="mb-1.5 block text-xs font-medium"
+            style={{ color: 'var(--text-secondary)' }}
+          >
             Storage Mode
           </label>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -181,7 +178,7 @@ export function ImportMediaModal() {
               />
               <div>
                 <div className="text-xs font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  Copy into MemberVault
+                  Copy into CineVault
                 </div>
                 <div className="mt-0.5 text-[11px]" style={{ color: 'var(--text-muted)' }}>
                   Safer if the original file is moved. Uses extra disk space.
@@ -225,7 +222,10 @@ export function ImportMediaModal() {
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                <label
+                  className="mb-1 block text-xs font-medium"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
                   Title *
                 </label>
                 <input
@@ -237,7 +237,10 @@ export function ImportMediaModal() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+                <label
+                  className="mb-1 block text-xs font-medium"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
                   Creator / Source
                 </label>
                 <input
@@ -251,7 +254,10 @@ export function ImportMediaModal() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+              <label
+                className="mb-1 block text-xs font-medium"
+                style={{ color: 'var(--text-secondary)' }}
+              >
                 Tags (comma-separated)
               </label>
               <input
@@ -262,34 +268,6 @@ export function ImportMediaModal() {
                 className="mv-input w-full px-3 py-2 text-sm"
               />
             </div>
-
-            {playlists.length > 0 && (
-              <div>
-                <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-                  Add to Playlists
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {playlists.map((pl) => {
-                    const active = selectedPlaylists.includes(pl.id);
-                    return (
-                      <button
-                        key={pl.id}
-                        type="button"
-                        onClick={() => togglePlaylist(pl.id)}
-                        className="rounded-lg border px-2.5 py-1 text-xs font-medium transition"
-                        style={{
-                          backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface-2)',
-                          borderColor: active ? 'var(--accent)' : 'var(--border)',
-                          color: active ? 'var(--accent)' : 'var(--text-secondary)'
-                        }}
-                      >
-                        {pl.name}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
           </>
         )}
 
@@ -315,7 +293,11 @@ export function ImportMediaModal() {
           >
             Cancel
           </button>
-          <button type="submit" disabled={busy || !picked} className="mv-btn-primary px-4 py-2 text-sm">
+          <button
+            type="submit"
+            disabled={busy || !picked}
+            className="mv-btn-primary px-4 py-2 text-sm"
+          >
             {busy
               ? storageMode === 'managed_copy'
                 ? 'Copying file...'

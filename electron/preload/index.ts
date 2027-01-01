@@ -1,3 +1,6 @@
+import type { BridgeStatus, SetupResult, SetupAction } from '@shared/extension';
+import type { CatalogBrowser } from '@shared/types';
+import type { BrowserHandoff, CinemaPage, CinemaSearch, CinemaLink } from '@shared/cinema';
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC_CHANNELS } from '@shared/ipc-channels';
 import type {
@@ -5,10 +8,7 @@ import type {
   AppResult,
   AppSettings,
   BackupResult,
-  Bookmark,
-  BookmarkWithVideo,
   CreateDownloadInput,
-  CreatePlaylistInput,
   CreateVideoInput,
   DashboardStats,
   DownloadItem,
@@ -19,20 +19,13 @@ import type {
   ImportMediaRequest,
   MediaFile,
   MediaLibraryItem,
-  Note,
-  NoteWithVideo,
   PickedMediaFile,
   PlaybackInfo,
   PlaybackProgress,
-  PlaylistDetail,
-  PlaylistDownloadProgress,
-  PlaylistDownloadSummary,
-  PlaylistSummary,
   ProbeUrlResult,
   RestoreResult,
   StorageStats,
   Tag,
-  UpdatePlaylistInput,
   UpdateSettingsInput,
   UpdateVideoInput,
   VideoFilters,
@@ -40,6 +33,23 @@ import type {
 } from '@shared/types';
 
 export interface MemberVaultApi {
+  cinema: {
+    setup: (browser: CatalogBrowser, action: SetupAction) => Promise<AppResult<SetupResult>>;
+    connection: (browser: CatalogBrowser) => Promise<AppResult<BridgeStatus>>;
+    status: () => Promise<AppResult<BrowserHandoff | null>>;
+    dismiss: () => Promise<AppResult<boolean>>;
+    onHandoff: (callback: (state: BrowserHandoff | null) => void) => () => void;
+    search: (input: CinemaSearch) => Promise<AppResult<{ url: string; items: CinemaLink[] }>>;
+    files: (input: CinemaPage) => Promise<AppResult<CinemaLink[]>>;
+    open: (
+      input: CinemaPage & {
+        captureZip?: boolean;
+        useExistingTab?: boolean;
+        choiceUrl?: string;
+        providerRoute?: 'cloud' | 'telegram';
+      }
+    ) => Promise<AppResult<boolean>>;
+  };
   dashboard: {
     get: () => Promise<AppResult<DashboardStats>>;
   };
@@ -52,40 +62,6 @@ export interface MemberVaultApi {
     openOnline: (id: string) => Promise<AppResult<boolean>>;
     refreshMetadata: (id: string) => Promise<AppResult<VideoWithMeta>>;
     listTags: () => Promise<AppResult<Tag[]>>;
-  };
-  playlists: {
-    list: () => Promise<AppResult<PlaylistSummary[]>>;
-    get: (id: string) => Promise<AppResult<PlaylistDetail>>;
-    create: (input: CreatePlaylistInput) => Promise<AppResult<PlaylistSummary>>;
-    update: (id: string, input: UpdatePlaylistInput) => Promise<AppResult<PlaylistSummary>>;
-    remove: (id: string) => Promise<AppResult<boolean>>;
-    reorderAll: (orderedIds: string[]) => Promise<AppResult<boolean>>;
-    addVideo: (playlistId: string, videoId: string) => Promise<AppResult<boolean>>;
-    removeVideo: (playlistId: string, videoId: string) => Promise<AppResult<boolean>>;
-    reorder: (playlistId: string, orderedVideoIds: string[]) => Promise<AppResult<boolean>>;
-  };
-  learning: {
-    listNotes: (videoId: string) => Promise<AppResult<Note[]>>;
-    listAllNotes: (search?: string) => Promise<AppResult<NoteWithVideo[]>>;
-    createNote: (input: {
-      videoId: string;
-      body: string;
-      timestampSeconds?: number | null;
-    }) => Promise<AppResult<Note>>;
-    updateNote: (input: {
-      id: string;
-      body: string;
-      timestampSeconds?: number | null;
-    }) => Promise<AppResult<Note>>;
-    removeNote: (id: string) => Promise<AppResult<boolean>>;
-    listBookmarks: (videoId: string) => Promise<AppResult<Bookmark[]>>;
-    listAllBookmarks: (search?: string) => Promise<AppResult<BookmarkWithVideo[]>>;
-    createBookmark: (input: {
-      videoId: string;
-      title: string;
-      timestampSeconds: number;
-    }) => Promise<AppResult<Bookmark>>;
-    removeBookmark: (id: string) => Promise<AppResult<boolean>>;
   };
   media: {
     list: () => Promise<AppResult<MediaLibraryItem[]>>;
@@ -141,15 +117,16 @@ export interface MemberVaultApi {
     clearFinished: () => Promise<AppResult<number>>;
     openFile: (downloadId: string) => Promise<AppResult<boolean>>;
     listQueues: () => Promise<AppResult<DownloadQueue[]>>;
-    createQueue: (input: { name: string; maxConcurrency?: number }) => Promise<AppResult<DownloadQueue>>;
+    createQueue: (input: {
+      name: string;
+      maxConcurrency?: number;
+    }) => Promise<AppResult<DownloadQueue>>;
     updateQueue: (input: {
       id: string;
       name?: string;
       maxConcurrency?: number;
     }) => Promise<AppResult<DownloadQueue>>;
     removeQueue: (id: string) => Promise<AppResult<boolean>>;
-    enqueuePlaylist: (playlistId: string, queueId?: string) => Promise<AppResult<PlaylistDownloadSummary>>;
-    getPlaylistProgress: (playlistId: string) => Promise<AppResult<PlaylistDownloadProgress>>;
     onProgress: (listener: (event: DownloadProgressEvent) => void) => () => void;
     consumeOpenCenterRequest: () => Promise<AppResult<{ open: boolean; notice: string | null }>>;
     onOpenCenterRequest: (listener: () => void) => () => void;
@@ -157,6 +134,24 @@ export interface MemberVaultApi {
 }
 
 const api: MemberVaultApi = {
+  cinema: {
+    setup: (browser, action) =>
+      ipcRenderer.invoke(IPC_CHANNELS.EXTENSION_SETUP, { browser, action }),
+    connection: (browser) => ipcRenderer.invoke(IPC_CHANNELS.EXTENSION_STATUS, browser),
+    status: () => ipcRenderer.invoke(IPC_CHANNELS.HANDOFF_STATUS),
+    dismiss: () => ipcRenderer.invoke(IPC_CHANNELS.HANDOFF_CLEAR),
+    onHandoff: (callback) => {
+      const listener = (_event: Electron.IpcRendererEvent, state: BrowserHandoff | null) =>
+        callback(state);
+      ipcRenderer.on(IPC_CHANNELS.HANDOFF_CHANGED, listener);
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.HANDOFF_CHANGED, listener);
+      };
+    },
+    search: (input) => ipcRenderer.invoke(IPC_CHANNELS.CINEMA_SEARCH, input),
+    files: (input) => ipcRenderer.invoke(IPC_CHANNELS.CINEMA_FILES, input),
+    open: (input) => ipcRenderer.invoke(IPC_CHANNELS.CINEMA_OPEN, input)
+  },
   dashboard: {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.DASHBOARD_GET)
   },
@@ -169,31 +164,6 @@ const api: MemberVaultApi = {
     openOnline: (id) => ipcRenderer.invoke(IPC_CHANNELS.VIDEOS_OPEN_ONLINE, id),
     refreshMetadata: (id) => ipcRenderer.invoke(IPC_CHANNELS.VIDEOS_REFRESH_METADATA, id),
     listTags: () => ipcRenderer.invoke(IPC_CHANNELS.TAGS_LIST)
-  },
-  playlists: {
-    list: () => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_LIST),
-    get: (id) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_GET, id),
-    create: (input) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_CREATE, input),
-    update: (id, input) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_UPDATE, id, input),
-    remove: (id) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_REMOVE, id),
-    reorderAll: (orderedIds) => ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_REORDER_ALL, orderedIds),
-    addVideo: (playlistId, videoId) =>
-      ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_ADD_VIDEO, { playlistId, videoId }),
-    removeVideo: (playlistId, videoId) =>
-      ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_REMOVE_VIDEO, { playlistId, videoId }),
-    reorder: (playlistId, orderedVideoIds) =>
-      ipcRenderer.invoke(IPC_CHANNELS.PLAYLISTS_REORDER, { playlistId, orderedVideoIds })
-  },
-  learning: {
-    listNotes: (videoId) => ipcRenderer.invoke(IPC_CHANNELS.NOTES_LIST, videoId),
-    listAllNotes: (search) => ipcRenderer.invoke(IPC_CHANNELS.NOTES_LIST_ALL, search),
-    createNote: (input) => ipcRenderer.invoke(IPC_CHANNELS.NOTES_CREATE, input),
-    updateNote: (input) => ipcRenderer.invoke(IPC_CHANNELS.NOTES_UPDATE, input),
-    removeNote: (id) => ipcRenderer.invoke(IPC_CHANNELS.NOTES_REMOVE, id),
-    listBookmarks: (videoId) => ipcRenderer.invoke(IPC_CHANNELS.BOOKMARKS_LIST, videoId),
-    listAllBookmarks: (search) => ipcRenderer.invoke(IPC_CHANNELS.BOOKMARKS_LIST_ALL, search),
-    createBookmark: (input) => ipcRenderer.invoke(IPC_CHANNELS.BOOKMARKS_CREATE, input),
-    removeBookmark: (id) => ipcRenderer.invoke(IPC_CHANNELS.BOOKMARKS_REMOVE, id)
   },
   media: {
     list: () => ipcRenderer.invoke(IPC_CHANNELS.MEDIA_LIST),
@@ -255,10 +225,6 @@ const api: MemberVaultApi = {
     createQueue: (input) => ipcRenderer.invoke(IPC_CHANNELS.DOWNLOADS_QUEUES_CREATE, input),
     updateQueue: (input) => ipcRenderer.invoke(IPC_CHANNELS.DOWNLOADS_QUEUES_UPDATE, input),
     removeQueue: (id) => ipcRenderer.invoke(IPC_CHANNELS.DOWNLOADS_QUEUES_REMOVE, id),
-    enqueuePlaylist: (playlistId, queueId) =>
-      ipcRenderer.invoke(IPC_CHANNELS.DOWNLOADS_PLAYLIST_ENQUEUE, { playlistId, queueId }),
-    getPlaylistProgress: (playlistId) =>
-      ipcRenderer.invoke(IPC_CHANNELS.DOWNLOADS_PLAYLIST_PROGRESS, playlistId),
     onProgress: (listener) => {
       const wrapped = (_event: Electron.IpcRendererEvent, data: DownloadProgressEvent) => {
         listener(data);
@@ -268,8 +234,7 @@ const api: MemberVaultApi = {
         ipcRenderer.removeListener(IPC_CHANNELS.DOWNLOADS_PROGRESS_EVENT, wrapped);
       };
     },
-    consumeOpenCenterRequest: () =>
-      ipcRenderer.invoke(IPC_CHANNELS.DOWNLOADS_CONSUME_OPEN_CENTER),
+    consumeOpenCenterRequest: () => ipcRenderer.invoke(IPC_CHANNELS.DOWNLOADS_CONSUME_OPEN_CENTER),
     onOpenCenterRequest: (listener) => {
       const wrapped = () => listener();
       ipcRenderer.on(IPC_CHANNELS.DOWNLOADS_OPEN_CENTER_EVENT, wrapped);

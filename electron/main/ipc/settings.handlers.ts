@@ -21,6 +21,9 @@ export function registerSettingsHandlers(ctx: AppContext): void {
       if (!parsed.ok) return parsed;
 
       const data = parsed.data;
+      if(data.catalogBrowser!==undefined){
+        ctx.settingsRepo.setRaw(SETTING_KEYS.CATALOG_BROWSER,data.catalogBrowser);
+      }
       if (data.theme !== undefined) {
         ctx.settingsRepo.setRaw(SETTING_KEYS.THEME, data.theme);
       }

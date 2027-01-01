@@ -1,4 +1,5 @@
 import path from 'path';
+import { open } from 'node:fs/promises';
 import type {
   CreateDownloadInput,
   DownloadItem,
@@ -74,7 +75,8 @@ export class DownloadManagerService {
         mimeType: null,
         totalBytes: null,
         supportsRange: false,
-        reason: 'Unsupported URL. Provide a direct HTTPS media link (or YouTube link for catalogue saving).'
+        reason:
+          'Unsupported URL. Provide a direct HTTPS media link (or YouTube link for catalogue saving).'
       };
     }
     return provider.probe(url);
@@ -490,7 +492,11 @@ export class DownloadManagerService {
   }
 
   private assertNotInterrupted(task: ActiveTask): void {
-    if (this.isShuttingDown || this.getIntent(task) !== 'running' || task.controller.signal.aborted) {
+    if (
+      this.isShuttingDown ||
+      this.getIntent(task) !== 'running' ||
+      task.controller.signal.aborted
+    ) {
       throw new DOMException('Download interrupted', 'AbortError');
     }
   }
@@ -516,7 +522,8 @@ export class DownloadManagerService {
     let observedSupportsRange = item.supportsRange;
 
     const tempPath =
-      item.tempPath || this.storage.createTempPath(item.id, item.fileName ?? `${item.videoTitle}.mp4`);
+      item.tempPath ||
+      this.storage.createTempPath(item.id, item.fileName ?? `${item.videoTitle}.mp4`);
     const resumeFromBytes = await this.storage.getFileSize(tempPath);
 
     if (this.isShuttingDown || this.getIntent(task) !== 'running') {
@@ -607,6 +614,18 @@ export class DownloadManagerService {
       // Guard against pause/cancel/shutdown accepted just as the stream ended
       this.assertNotInterrupted(task);
 
+      const archive = result.mimeType === 'application/zip';
+      if (archive) {
+        const handle = await open(tempPath, 'r');
+        try {
+          const magic = Buffer.alloc(4);
+          await handle.read(magic, 0, 4, 0);
+          if (magic.readUInt32LE(0) !== 0x04034b50)
+            throw new DownloadError('INVALID_ZIP', 'The file has no ZIP header.');
+        } finally {
+          await handle.close();
+        }
+      }
       // Compute SHA-256 integrity hash
       const actualSha256 = await this.storage.computeSha256(tempPath);
 
@@ -628,27 +647,30 @@ export class DownloadManagerService {
       const destinationPath = this.storage.createDestinationPath(result.fileName, item.id);
       const finalSize = await this.storage.finalizeAtomic(tempPath, destinationPath);
 
-      // Register in existing media_files table without duplicating video records
-      const existingMedia = this.mediaRepo.getByVideoId(item.videoId);
-      if (existingMedia) {
-        this.mediaRepo.updateLocation(
-          existingMedia.id,
-          destinationPath,
-          result.fileName,
-          finalSize,
-          result.mimeType,
-          'managed_copy'
-        );
-      } else {
-        this.mediaRepo.create({
-          videoId: item.videoId,
-          storageMode: 'managed_copy',
-          filePath: destinationPath,
-          originalFileName: result.fileName,
-          fileSizeBytes: finalSize,
-          mimeType: result.mimeType,
-          availability: 'available'
-        });
+      // Archives stay in Download Center. Never extract them or pass them to the player.
+      if (!archive) {
+        // Register in existing media_files table without duplicating video records
+        const existingMedia = this.mediaRepo.getByVideoId(item.videoId);
+        if (existingMedia) {
+          this.mediaRepo.updateLocation(
+            existingMedia.id,
+            destinationPath,
+            result.fileName,
+            finalSize,
+            result.mimeType,
+            'managed_copy'
+          );
+        } else {
+          this.mediaRepo.create({
+            videoId: item.videoId,
+            storageMode: 'managed_copy',
+            filePath: destinationPath,
+            originalFileName: result.fileName,
+            fileSizeBytes: finalSize,
+            mimeType: result.mimeType,
+            availability: 'available'
+          });
+        }
       }
 
       const completedAt = new Date().toISOString();
@@ -690,7 +712,9 @@ export class DownloadManagerService {
           status: 'paused',
           downloadedBytes: savedSize,
           progressPercent:
-            total && total > 0 ? Math.min(100, Math.round((savedSize / total) * 1000) / 10) : item.progressPercent,
+            total && total > 0
+              ? Math.min(100, Math.round((savedSize / total) * 1000) / 10)
+              : item.progressPercent,
           speedBytesPerSec: 0,
           etaSeconds: null,
           tempPath: savedSize > 0 ? tempPath : null
@@ -700,7 +724,9 @@ export class DownloadManagerService {
             downloadId: item.id,
             status: 'paused',
             progressPercent:
-              total && total > 0 ? Math.min(100, Math.round((savedSize / total) * 1000) / 10) : item.progressPercent,
+              total && total > 0
+                ? Math.min(100, Math.round((savedSize / total) * 1000) / 10)
+                : item.progressPercent,
             downloadedBytes: savedSize,
             totalBytes: total,
             speedBytesPerSec: 0,

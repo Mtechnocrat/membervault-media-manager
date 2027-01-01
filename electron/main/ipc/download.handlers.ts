@@ -9,7 +9,6 @@ import {
   downloadUrlSchema,
   moveDownloadQueueSchema,
   nonEmptyIdSchema,
-  playlistDownloadEnqueueSchema,
   setDownloadPrioritySchema,
   updateDownloadQueueSchema
 } from '@shared/schemas';
@@ -158,11 +157,18 @@ export function registerDownloadHandlers(ctx: AppContext): void {
         return fail('NOT_FOUND', 'Downloaded file record not found.', true);
       }
       const managedDir = ctx.settingsRepo.getSettings().managedMediaDir;
-      if (!isPathInsideDir(item.destinationPath, managedDir) && !isPathInsideDir(item.destinationPath, ctx.paths.mediaDir)) {
+      if (
+        !isPathInsideDir(item.destinationPath, managedDir) &&
+        !isPathInsideDir(item.destinationPath, ctx.paths.mediaDir)
+      ) {
         return fail('INVALID_PATH', 'Refusing to open a path outside managed media storage.', true);
       }
       if (!fs.existsSync(item.destinationPath)) {
-        return fail('MISSING_FILE', 'The downloaded file is no longer at its recorded location.', true);
+        return fail(
+          'MISSING_FILE',
+          'The downloaded file is no longer at its recorded location.',
+          true
+        );
       }
       shell.showItemInFolder(item.destinationPath);
       return ok(true);
@@ -213,30 +219,6 @@ export function registerDownloadHandlers(ctx: AppContext): void {
       return ok(true);
     } catch (err) {
       return handleUnexpectedError(ctx.logger, 'DOWNLOADS_QUEUES_REMOVE', err);
-    }
-  });
-
-  ipcMain.handle(IPC_CHANNELS.DOWNLOADS_PLAYLIST_ENQUEUE, async (_event, input: unknown) => {
-    try {
-      const parsed = validateInput(playlistDownloadEnqueueSchema, input);
-      if (!parsed.ok) return parsed;
-      const summary = await ctx.downloadManager.enqueuePlaylistAvailableMedia(
-        parsed.data.playlistId,
-        parsed.data.queueId
-      );
-      return ok(summary);
-    } catch (err) {
-      return handleUnexpectedError(ctx.logger, 'DOWNLOADS_PLAYLIST_ENQUEUE', err);
-    }
-  });
-
-  ipcMain.handle(IPC_CHANNELS.DOWNLOADS_PLAYLIST_PROGRESS, async (_event, playlistId: unknown) => {
-    try {
-      const parsed = validateInput(nonEmptyIdSchema, playlistId);
-      if (!parsed.ok) return parsed;
-      return ok(ctx.downloadManager.getPlaylistDownloadProgress(parsed.data));
-    } catch (err) {
-      return handleUnexpectedError(ctx.logger, 'DOWNLOADS_PLAYLIST_PROGRESS', err);
     }
   });
 }
