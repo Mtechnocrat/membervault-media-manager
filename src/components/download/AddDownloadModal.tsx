@@ -22,7 +22,7 @@ export function AddDownloadModal({
   onClose,
   onEnqueued
 }: AddDownloadModalProps) {
-  const { playlists, notify } = useApp();
+  const { notify } = useApp();
 
   const [sourceUrl, setSourceUrl] = useState('');
   const [title, setTitle] = useState('');
@@ -30,7 +30,6 @@ export function AddDownloadModal({
   const [queueId, setQueueId] = useState('default');
   const [priority, setPriority] = useState(0);
   const [expectedSha256, setExpectedSha256] = useState('');
-  const [selectedPlaylists, setSelectedPlaylists] = useState<string[]>([]);
   const [probing, setProbing] = useState(false);
   const [probeResult, setProbeResult] = useState<ProbeUrlResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,7 +43,6 @@ export function AddDownloadModal({
     setQueueId(queues[0]?.id ?? 'default');
     setPriority(0);
     setExpectedSha256('');
-    setSelectedPlaylists([]);
     setProbeResult(null);
     setError(null);
   }, [open, defaultUrl, targetVideo, queues]);
@@ -67,12 +65,6 @@ export function AddDownloadModal({
     } finally {
       setProbing(false);
     }
-  };
-
-  const togglePlaylist = (id: string) => {
-    setSelectedPlaylists((prev) =>
-      prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]
-    );
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -98,8 +90,7 @@ export function AddDownloadModal({
         priority,
         expectedSha256: expectedSha256.trim() || null,
         title: targetVideo ? undefined : title.trim() || undefined,
-        channelName: targetVideo ? undefined : channelName.trim() || null,
-        playlistIds: targetVideo ? undefined : selectedPlaylists
+        channelName: targetVideo ? undefined : channelName.trim() || null
       });
 
       if (!res.ok) {
@@ -118,8 +109,8 @@ export function AddDownloadModal({
   return (
     <Modal
       open={open}
-      title={targetVideo ? 'Download Authorized Media' : 'Add Authorized Download'}
-      subtitle="Queue direct HTTPS video links provided by creators or sources you are permitted to save offline."
+      title={targetVideo ? 'Download Authorized Media' : 'Add download'}
+      subtitle="Use a direct HTTPS link you have permission to save."
       onClose={onClose}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -133,15 +124,16 @@ export function AddDownloadModal({
         >
           <Info className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--online)' }} />
           <span>
-            Supports direct HTTPS video files (MP4, WebM, MOV, MKV, OGG). YouTube links (including
-            Members-only) are <strong>online-only</strong> and cannot be downloaded here. Watch them
-            on YouTube, or use YouTube’s official offline viewing feature when it is available for
-            that video and account.
+            Videos are added to Offline media. ZIP archives stay in Download Center. YouTube links
+            open online.
           </span>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+          <label
+            className="mb-1 block text-xs font-medium"
+            style={{ color: 'var(--text-secondary)' }}
+          >
             Authorized HTTPS Media URL *
           </label>
           <div className="flex gap-2">
@@ -185,9 +177,15 @@ export function AddDownloadModal({
             }}
           >
             {probeResult.downloadable ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--success)' }} />
+              <CheckCircle2
+                className="mt-0.5 h-4 w-4 shrink-0"
+                style={{ color: 'var(--success)' }}
+              />
             ) : (
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--warning)' }} />
+              <AlertTriangle
+                className="mt-0.5 h-4 w-4 shrink-0"
+                style={{ color: 'var(--warning)' }}
+              />
             )}
             <div className="space-y-0.5">
               {probeResult.downloadable ? (
@@ -218,7 +216,10 @@ export function AddDownloadModal({
         {!targetVideo && (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+              <label
+                className="mb-1 block text-xs font-medium"
+                style={{ color: 'var(--text-secondary)' }}
+              >
                 Title
               </label>
               <input
@@ -230,7 +231,10 @@ export function AddDownloadModal({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+              <label
+                className="mb-1 block text-xs font-medium"
+                style={{ color: 'var(--text-secondary)' }}
+              >
                 Creator / Source
               </label>
               <input
@@ -246,7 +250,10 @@ export function AddDownloadModal({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+            <label
+              className="mb-1 block text-xs font-medium"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               Download Queue
             </label>
             <select
@@ -262,7 +269,10 @@ export function AddDownloadModal({
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+            <label
+              className="mb-1 block text-xs font-medium"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               Priority
             </label>
             <select
@@ -278,7 +288,10 @@ export function AddDownloadModal({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+          <label
+            className="mb-1 block text-xs font-medium"
+            style={{ color: 'var(--text-secondary)' }}
+          >
             Expected SHA-256 Checksum (optional)
           </label>
           <input
@@ -289,34 +302,6 @@ export function AddDownloadModal({
             className="mv-input w-full px-3 py-2 font-mono text-xs"
           />
         </div>
-
-        {!targetVideo && playlists.length > 0 && (
-          <div>
-            <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-              Add to Playlists
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {playlists.map((pl) => {
-                const active = selectedPlaylists.includes(pl.id);
-                return (
-                  <button
-                    key={pl.id}
-                    type="button"
-                    onClick={() => togglePlaylist(pl.id)}
-                    className="rounded-lg border px-2.5 py-1 text-xs font-medium transition"
-                    style={{
-                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface-2)',
-                      borderColor: active ? 'var(--accent)' : 'var(--border)',
-                      color: active ? 'var(--accent)' : 'var(--text-secondary)'
-                    }}
-                  >
-                    {pl.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         {error && (
           <div

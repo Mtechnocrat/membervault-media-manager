@@ -144,21 +144,14 @@ export function DownloadCenterPage() {
     void loadData();
   };
 
-  const renderSection = (title: string, items: DownloadItem[], emptyText: string) => (
-    <section className="space-y-2.5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-          {title} ({items.length})
-        </h2>
-      </div>
-      {items.length === 0 ? (
-        <div
-          className="rounded-xl border border-dashed px-4 py-5 text-xs"
-          style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}
-        >
-          {emptyText}
+  const renderSection = (title: string, items: DownloadItem[]) =>
+    items.length === 0 ? null : (
+      <section className="space-y-2.5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
+            {title} ({items.length})
+          </h2>
         </div>
-      ) : (
         <div className="space-y-2.5">
           {items.map((item) => (
             <DownloadRowCard
@@ -177,19 +170,21 @@ export function DownloadCenterPage() {
             />
           ))}
         </div>
-      )}
-    </section>
-  );
+      </section>
+    );
 
   return (
     <div className="space-y-6 pb-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+          <h1
+            className="text-2xl font-bold tracking-tight"
+            style={{ color: 'var(--text-primary)' }}
+          >
             Download Center
           </h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
-            Manage creator-authorized HTTPS media downloads. Max global concurrency:{' '}
+            Videos and ZIP archives · Simultaneous transfers{' '}
             <strong>{settings?.maxConcurrentDownloads ?? 2}</strong>.
           </p>
         </div>
@@ -219,7 +214,7 @@ export function DownloadCenterPage() {
             className="mv-btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
           >
             <Plus className="h-3.5 w-3.5" />
-            Add Authorized Download
+            Add download
           </button>
         </div>
       </div>
@@ -231,8 +226,7 @@ export function DownloadCenterPage() {
           onClick={() => setSelectedQueueId('all')}
           className="rounded-lg border px-3 py-1.5 text-xs font-medium transition"
           style={{
-            backgroundColor:
-              selectedQueueId === 'all' ? 'var(--accent-soft)' : 'var(--bg-surface)',
+            backgroundColor: selectedQueueId === 'all' ? 'var(--accent-soft)' : 'var(--bg-surface)',
             borderColor: selectedQueueId === 'all' ? 'var(--accent)' : 'var(--border)',
             color: selectedQueueId === 'all' ? 'var(--accent)' : 'var(--text-secondary)'
           }}
@@ -263,6 +257,23 @@ export function DownloadCenterPage() {
         ))}
       </div>
 
+      {downloads.length > 0 && (
+        <div className="transfer-stats">
+          <span>
+            <strong>{sections.active.length}</strong> Active
+          </span>
+          <span>
+            <strong>{sections.queued.length}</strong> Waiting
+          </span>
+          <span>
+            <strong>{sections.completed.length}</strong> Complete
+          </span>
+          <span>
+            <strong>{sections.failed.length}</strong> Stopped
+          </span>
+        </div>
+      )}
+
       {loading && downloads.length === 0 ? (
         <div className="py-12 text-center text-sm" style={{ color: 'var(--text-muted)' }}>
           Loading downloads...
@@ -271,7 +282,7 @@ export function DownloadCenterPage() {
         <EmptyState
           icon={<Download className="h-6 w-6" />}
           title="No downloads yet"
-          description="Add a creator-authorized direct HTTPS video URL (MP4, WebM, MOV, MKV, OGG) to queue an offline download with pause/resume, SHA-256 verification, and automatic Offline Media registration."
+          description="Choose a title in Discover, start a supported browser download with the extension, or add a direct video or ZIP link."
           action={
             <button
               type="button"
@@ -279,32 +290,16 @@ export function DownloadCenterPage() {
               className="mv-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add Authorized Download
+              Add download
             </button>
           }
         />
       ) : (
         <div className="space-y-6">
-          {renderSection(
-            'Active Downloads',
-            sections.active,
-            'No downloads currently transferring.'
-          )}
-          {renderSection(
-            'Queued & Paused Downloads',
-            sections.queued,
-            'Queue is empty.'
-          )}
-          {renderSection(
-            'Completed Downloads',
-            sections.completed,
-            'No completed downloads in history.'
-          )}
-          {renderSection(
-            'Failed & Cancelled Downloads',
-            sections.failed,
-            'No failed or cancelled downloads.'
-          )}
+          {renderSection('Downloading', sections.active)}
+          {renderSection('Queued & paused', sections.queued)}
+          {renderSection('Completed', sections.completed)}
+          {renderSection('Failed & cancelled', sections.failed)}
         </div>
       )}
 
@@ -326,7 +321,10 @@ export function DownloadCenterPage() {
       >
         <form onSubmit={handleCreateQueue} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+            <label
+              className="mb-1 block text-xs font-medium"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               Queue Name *
             </label>
             <input
@@ -339,7 +337,10 @@ export function DownloadCenterPage() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+            <label
+              className="mb-1 block text-xs font-medium"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               Max Concurrent Downloads ({newQueueConcurrency})
             </label>
             <input
@@ -348,7 +349,7 @@ export function DownloadCenterPage() {
               max={6}
               value={newQueueConcurrency}
               onChange={(e) => setNewQueueConcurrency(Number(e.target.value))}
-              className="w-full accent-indigo-500"
+              className="w-full accent-rose-500"
             />
           </div>
           <div className="flex justify-end gap-2">

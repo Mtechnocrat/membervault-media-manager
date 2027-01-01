@@ -1,16 +1,54 @@
 {
   "manifest_version": 3,
   "name": "MemberVault Direct Link Capture",
-  "version": "1.0.0",
-  "description": "Send a direct media link you clicked to MemberVault's Download Center.",
-  "permissions": ["contextMenus", "downloads"],
-  "host_permissions": ["http://127.0.0.1:43197/*"],
+  "version": "1.6.1",
+  "description": "Return visible results and direct files from a selected catalog page to MemberVault and capture supported downloads.",
+  "permissions": [
+    "menus",
+    "downloads",
+    "storage",
+    "alarms",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
   "browser_specific_settings": {
     "gecko": {
-      "id": "direct-link-capture@membervault.local"
+      "id": "direct-link-capture@membervault.local",
+      "data_collection_permissions": {
+        "required": [
+          "browsingActivity",
+          "websiteActivity",
+          "websiteContent"
+        ]
+      }
     }
   },
   "background": {
-    "scripts": ["background.js"]
-  }
+    "scripts": [
+      "background.js",
+      "provider.js"
+    ]
+  },
+  "action": {
+    "default_title": "Connect MemberVault and enable optional server selection"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://moviesmod.ceo/*",
+        "https://moviesmod.deal/*",
+        "https://moviesleech.baby/*"
+      ],
+      "js": [
+        "catalog.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "<all_urls>"
+  ]
 }

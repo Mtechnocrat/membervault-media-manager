@@ -63,14 +63,17 @@ export function DownloadRowCard({
             ? 'var(--bg-surface-2)'
             : 'var(--accent-soft)';
 
-  const providerLabel =
-    item.sourceProvider === 'authorized_http' ? 'Authorized HTTPS' : 'YouTube';
+  const providerLabel = item.sourceProvider === 'authorized_http' ? 'Authorized HTTPS' : 'YouTube';
 
   return (
     <div className="mv-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
       <button
         type="button"
-        onClick={() => onOpenVideo(item.videoId)}
+        onClick={() =>
+          item.mimeType === 'application/zip' && item.status === 'completed'
+            ? onOpenFile(item.id)
+            : onOpenVideo(item.videoId)
+        }
         className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg"
         style={{ backgroundColor: 'var(--bg-surface-2)' }}
         aria-label={`Open ${item.videoTitle}`}
@@ -87,13 +90,20 @@ export function DownloadRowCard({
           <div className="min-w-0">
             <button
               type="button"
-              onClick={() => onOpenVideo(item.videoId)}
-              className="block max-w-full truncate text-left text-sm font-semibold hover:text-indigo-400"
+              onClick={() =>
+                item.mimeType === 'application/zip' && item.status === 'completed'
+                  ? onOpenFile(item.id)
+                  : onOpenVideo(item.videoId)
+              }
+              className="block max-w-full truncate text-left text-sm font-semibold hover:text-rose-400"
               style={{ color: 'var(--text-primary)' }}
             >
               {item.videoTitle}
             </button>
-            <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            <div
+              className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px]"
+              style={{ color: 'var(--text-muted)' }}
+            >
               <span
                 className="rounded-full px-2 py-0.5 font-medium"
                 style={{ backgroundColor: statusBg, color: statusColor }}
@@ -189,7 +199,9 @@ export function DownloadRowCard({
               </button>
             )}
 
-            {(item.status === 'downloading' || item.status === 'queued' || item.status === 'paused') && (
+            {(item.status === 'downloading' ||
+              item.status === 'queued' ||
+              item.status === 'paused') && (
               <button
                 type="button"
                 onClick={() => onCancel(item.id)}
@@ -214,14 +226,22 @@ export function DownloadRowCard({
 
             {item.status === 'completed' && (
               <>
-                <button
-                  type="button"
-                  onClick={() => onOpenVideo(item.videoId)}
-                  className="mv-btn-primary inline-flex items-center gap-1 px-2.5 py-1.5 text-xs"
-                >
-                  <Play className="h-3 w-3" />
-                  Play Offline
-                </button>
+                {item.mimeType === 'application/zip' ? (
+                  <span className="text-xs">ZIP · Show in folder</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      item.mimeType === 'application/zip' && item.status === 'completed'
+                        ? onOpenFile(item.id)
+                        : onOpenVideo(item.videoId)
+                    }
+                    className="mv-btn-primary inline-flex items-center gap-1 px-2.5 py-1.5 text-xs"
+                  >
+                    <Play className="h-3 w-3" />
+                    Play Offline
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onOpenFile(item.id)}
@@ -282,7 +302,10 @@ export function DownloadRowCard({
                 </>
               )}
               {item.status === 'completed' && (
-                <span className="inline-flex items-center gap-1" style={{ color: 'var(--success)' }}>
+                <span
+                  className="inline-flex items-center gap-1"
+                  style={{ color: 'var(--success)' }}
+                >
                   <CheckCircle2 className="h-3 w-3" />
                   Saved offline
                   {item.actualSha256 ? ` · SHA-256 ${item.actualSha256.slice(0, 8)}` : ''}

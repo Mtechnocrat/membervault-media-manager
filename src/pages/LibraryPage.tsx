@@ -15,7 +15,6 @@ export function LibraryPage() {
   const {
     globalSearch,
     setGlobalSearch,
-    playlists,
     navigate,
     openAddVideo,
     openEditVideo,
@@ -31,7 +30,6 @@ export function LibraryPage() {
   const [visibility, setVisibility] = useState<Visibility | 'all'>('all');
   const [availability, setAvailability] = useState<DisplayAvailability | 'all'>('all');
   const [completion, setCompletion] = useState<CompletionStatus | 'all'>('all');
-  const [playlistId, setPlaylistId] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'updated_at' | 'created_at' | 'title'>('updated_at');
   const [deleteTarget, setDeleteTarget] = useState<VideoWithMeta | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -43,14 +41,13 @@ export function LibraryPage() {
       visibility,
       availability,
       completion,
-      playlistId,
       sortBy,
       sortDir: sortBy === 'title' ? 'asc' : 'desc'
     });
     if (res.ok) setVideos(res.data);
     else notify('error', res.error.message);
     setLoading(false);
-  }, [globalSearch, visibility, availability, completion, playlistId, sortBy, notify]);
+  }, [globalSearch, visibility, availability, completion, sortBy, notify]);
 
   useEffect(() => {
     void loadVideos();
@@ -86,15 +83,17 @@ export function LibraryPage() {
     Boolean(globalSearch.trim()) ||
     visibility !== 'all' ||
     availability !== 'all' ||
-    completion !== 'all' ||
-    playlistId !== 'all';
+    completion !== 'all';
 
   return (
     <div className="space-y-5 pb-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-            My Library
+          <h1
+            className="text-2xl font-bold tracking-tight"
+            style={{ color: 'var(--text-primary)' }}
+          >
+            My library
           </h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
             {videos.length} {videos.length === 1 ? 'item' : 'items'} matching your filters
@@ -134,7 +133,7 @@ export function LibraryPage() {
       </div>
 
       {/* Filters */}
-      <div className="mv-card flex flex-wrap items-center gap-2.5 p-3">
+      <div className="mv-card library-filters flex flex-wrap items-center gap-2.5 p-3">
         <div className="relative min-w-[200px] flex-1">
           <Search
             className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2"
@@ -144,7 +143,9 @@ export function LibraryPage() {
             type="search"
             value={globalSearch}
             onChange={(e) => setGlobalSearch(e.target.value)}
-            placeholder="Filter by title, channel, tag, note..."
+            autoFocus
+            aria-label="Search library"
+            placeholder="Title, channel or tag…"
             className="mv-input w-full py-1.5 pr-3 pl-8 text-xs"
           />
         </div>
@@ -187,20 +188,6 @@ export function LibraryPage() {
         </select>
 
         <select
-          value={playlistId}
-          onChange={(e) => setPlaylistId(e.target.value)}
-          aria-label="Filter by playlist"
-          className="mv-input px-2.5 py-1.5 text-xs"
-        >
-          <option value="all">All playlists</option>
-          {playlists.map((pl) => (
-            <option key={pl.id} value={pl.id}>
-              {pl.name}
-            </option>
-          ))}
-        </select>
-
-        <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as 'updated_at' | 'created_at' | 'title')}
           aria-label="Sort videos"
@@ -219,7 +206,6 @@ export function LibraryPage() {
               setVisibility('all');
               setAvailability('all');
               setCompletion('all');
-              setPlaylistId('all');
             }}
             className="text-xs font-medium hover:underline"
             style={{ color: 'var(--accent)' }}
@@ -300,7 +286,7 @@ export function LibraryPage() {
         title="Remove library record?"
         message={
           deleteTarget
-            ? `Remove "${deleteTarget.title}" from your library? Its notes, bookmarks, and playlist links will be removed. Local media files on disk will NOT be deleted.`
+            ? `Remove "${deleteTarget.title}" from your library? Local media files on disk will NOT be deleted.`
             : ''
         }
         confirmLabel="Remove Record"

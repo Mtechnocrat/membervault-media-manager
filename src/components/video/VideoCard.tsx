@@ -1,13 +1,4 @@
-import {
-  Bookmark,
-  ExternalLink,
-  Film,
-  HardDrive,
-  MessageSquare,
-  Play,
-  Trash2,
-  Edit3
-} from 'lucide-react';
+import { ExternalLink, Film, HardDrive, Play, Trash2, Edit3 } from 'lucide-react';
 import type { VideoWithMeta } from '@shared/types';
 import { AvailabilityBadge, CompletionBadge, VisibilityBadge } from '../common/Badges';
 import { calcProgressPercent, formatDuration } from '../../utils/format';
@@ -36,9 +27,7 @@ export function VideoCard({
 
   if (layout === 'list') {
     return (
-      <div
-        className="mv-card group flex items-center gap-4 p-3 transition hover:border-indigo-500/50"
-      >
+      <div className="mv-card group flex items-center gap-4 p-3 transition hover:border-rose-500/50">
         <button
           type="button"
           onClick={() => onOpen(video)}
@@ -65,7 +54,7 @@ export function VideoCard({
           )}
           {pct > 0 && (
             <div className="absolute right-0 bottom-0 left-0 h-1 bg-black/40">
-              <div className="h-full bg-indigo-500" style={{ width: `${pct}%` }} />
+              <div className="h-full bg-rose-500" style={{ width: `${pct}%` }} />
             </div>
           )}
         </button>
@@ -74,13 +63,14 @@ export function VideoCard({
           <button
             type="button"
             onClick={() => onOpen(video)}
-            className="block max-w-full truncate text-left text-sm font-semibold transition hover:text-indigo-400"
+            className="block max-w-full truncate text-left text-sm font-semibold transition hover:text-rose-400"
             style={{ color: 'var(--text-primary)' }}
           >
             {video.title}
           </button>
           <div className="mt-0.5 truncate text-xs" style={{ color: 'var(--text-muted)' }}>
-            {video.channelName || (video.sourceType === 'local' ? 'Local media' : 'Channel unspecified')}
+            {video.channelName ||
+              (video.sourceType === 'local' ? 'Local media' : 'Channel unspecified')}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <AvailabilityBadge status={video.availability} />
@@ -96,21 +86,6 @@ export function VideoCard({
               </span>
             ))}
           </div>
-        </div>
-
-        <div className="hidden items-center gap-3 text-xs sm:flex" style={{ color: 'var(--text-muted)' }}>
-          {video.noteCount > 0 && (
-            <span className="inline-flex items-center gap-1" title="Notes">
-              <MessageSquare className="h-3.5 w-3.5" />
-              {video.noteCount}
-            </span>
-          )}
-          {video.bookmarkCount > 0 && (
-            <span className="inline-flex items-center gap-1" title="Bookmarks">
-              <Bookmark className="h-3.5 w-3.5" />
-              {video.bookmarkCount}
-            </span>
-          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
@@ -164,7 +139,7 @@ export function VideoCard({
   }
 
   return (
-    <div className="mv-card group flex flex-col overflow-hidden transition hover:border-indigo-500/50">
+    <div className="mv-card group flex flex-col overflow-hidden transition hover:border-rose-500/50">
       <button
         type="button"
         onClick={() => onOpen(video)}
@@ -180,14 +155,28 @@ export function VideoCard({
             loading="lazy"
           />
         ) : (
-          <div className="flex flex-col items-center gap-1.5">
+          <div
+            className="media-cover"
+            style={{
+              background:
+                'linear-gradient(120deg, #191625, hsl(' +
+                (((video.title.codePointAt(0) ?? 0) * 13 + video.title.length * 19) % 360) +
+                ' 41% 38%))'
+            }}
+          >
             {video.availability === 'available_offline' ? (
-              <HardDrive className="h-8 w-8" style={{ color: 'var(--success)' }} />
+              <Play size={25} fill="currentColor" />
             ) : (
-              <Film className="h-8 w-8" style={{ color: 'var(--text-muted)' }} />
+              <Film size={25} />
             )}
-            <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              {video.availability === 'available_offline' ? 'Local media' : 'Online link'}
+            <span>
+              {video.tags.some((t) => t.name === 'ZIP')
+                ? 'Season ZIP'
+                : video.availability === 'available_offline'
+                  ? 'Offline'
+                  : video.youtubeVideoId
+                    ? 'Online'
+                    : 'Download'}
             </span>
           </div>
         )}
@@ -200,7 +189,7 @@ export function VideoCard({
 
         {pct > 0 && (
           <div className="absolute right-0 bottom-0 left-0 h-1 bg-black/40">
-            <div className="h-full bg-indigo-500" style={{ width: `${pct}%` }} />
+            <div className="h-full bg-rose-500" style={{ width: `${pct}%` }} />
           </div>
         )}
       </button>
@@ -209,13 +198,14 @@ export function VideoCard({
         <button
           type="button"
           onClick={() => onOpen(video)}
-          className="line-clamp-2 text-left text-sm font-semibold leading-snug transition hover:text-indigo-400"
+          className="line-clamp-2 text-left text-sm font-semibold leading-snug transition hover:text-rose-400"
           style={{ color: 'var(--text-primary)' }}
         >
           {video.title}
         </button>
         <div className="mt-1 truncate text-xs" style={{ color: 'var(--text-muted)' }}>
-          {video.channelName || (video.sourceType === 'local' ? 'Local media' : 'Channel unspecified')}
+          {video.channelName ||
+            (video.sourceType === 'local' ? 'Local media' : 'Channel unspecified')}
         </div>
 
         <div className="mt-2.5 flex flex-wrap gap-1.5">

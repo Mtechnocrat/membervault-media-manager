@@ -243,7 +243,10 @@ export interface PlaybackInfo {
   progress: PlaybackProgress | null;
 }
 
+export type CatalogBrowser = 'chrome' | 'firefox';
+
 export interface AppSettings {
+  catalogBrowser: CatalogBrowser;
   theme: ThemeMode;
   defaultImportMode: StorageMode;
   managedMediaDir: string;
@@ -254,6 +257,7 @@ export interface AppSettings {
 }
 
 export interface UpdateSettingsInput {
+  catalogBrowser?: CatalogBrowser;
   theme?: ThemeMode;
   defaultImportMode?: StorageMode;
   defaultPlaybackSpeed?: number;

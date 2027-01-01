@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
-  BookmarkPlus,
   Maximize,
-  MessageSquarePlus,
   Pause,
   Play,
   RotateCcw,
@@ -20,11 +18,8 @@ interface LocalVideoPlayerProps {
   defaultSpeed?: number;
   initialSeekSeconds?: number | null;
   onInitialSeekConsumed?: () => void;
-  onAddBookmarkAt?: (seconds: number) => void;
-  onAddNoteAt?: (seconds: number) => void;
   onProgressSaved?: () => void;
   onAttachSubtitle?: () => void;
-  seekRequest?: { seconds: number; nonce: number } | null;
 }
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -35,11 +30,8 @@ export function LocalVideoPlayer({
   defaultSpeed = 1,
   initialSeekSeconds = null,
   onInitialSeekConsumed,
-  onAddBookmarkAt,
-  onAddNoteAt,
   onProgressSaved,
-  onAttachSubtitle,
-  seekRequest
+  onAttachSubtitle
 }: LocalVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -74,7 +66,8 @@ export function LocalVideoPlayer({
   // Show resume prompt if saved progress exists and no explicit seek was requested
   useEffect(() => {
     const saved = playbackInfo.progress?.positionSeconds ?? 0;
-    const dur = playbackInfo.progress?.durationSeconds ?? playbackInfo.mediaFile.durationSeconds ?? 0;
+    const dur =
+      playbackInfo.progress?.durationSeconds ?? playbackInfo.mediaFile.durationSeconds ?? 0;
     if (initialSeekSeconds !== null && initialSeekSeconds >= 0) {
       setShowResumePrompt(false);
     } else if (saved > 5 && (!dur || saved < dur - 5)) {
@@ -83,18 +76,13 @@ export function LocalVideoPlayer({
       setShowResumePrompt(false);
     }
     setCodecError(null);
-  }, [playbackInfo.mediaFile.id, playbackInfo.progress?.positionSeconds, playbackInfo.progress?.durationSeconds, playbackInfo.mediaFile.durationSeconds, initialSeekSeconds]);
-
-  // Apply explicit seek request (e.g. from clicking a bookmark/note)
-  useEffect(() => {
-    if (!seekRequest || !videoRef.current) return;
-    videoRef.current.currentTime = seekRequest.seconds;
-    setCurrentTime(seekRequest.seconds);
-    setShowResumePrompt(false);
-    void videoRef.current.play().catch(() => {
-      // Autoplay might be blocked; user can press play manually
-    });
-  }, [seekRequest]);
+  }, [
+    playbackInfo.mediaFile.id,
+    playbackInfo.progress?.positionSeconds,
+    playbackInfo.progress?.durationSeconds,
+    playbackInfo.mediaFile.durationSeconds,
+    initialSeekSeconds
+  ]);
 
   // Sync speed & volume
   useEffect(() => {
@@ -273,10 +261,9 @@ export function LocalVideoPlayer({
         </video>
 
         {showResumePrompt && !codecError && (
-          <div className="absolute top-3 right-3 left-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-500/40 bg-slate-950/90 px-3.5 py-2.5 text-xs text-white shadow-lg backdrop-blur-sm">
+          <div className="absolute top-3 right-3 left-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/40 bg-slate-950/90 px-3.5 py-2.5 text-xs text-white shadow-lg backdrop-blur-sm">
             <span>
-              Resume from{' '}
-              <strong>{formatDuration(playbackInfo.progress?.positionSeconds)}</strong>?
+              Resume from <strong>{formatDuration(playbackInfo.progress?.positionSeconds)}</strong>?
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -326,7 +313,7 @@ export function LocalVideoPlayer({
               setCurrentTime(next);
             }}
             aria-label="Seek position"
-            className="h-1.5 flex-1 cursor-pointer accent-indigo-500"
+            className="h-1.5 flex-1 cursor-pointer accent-rose-500"
           />
           <span className="w-12 font-mono text-[11px] text-slate-400">
             {formatDuration(duration)}
@@ -339,7 +326,7 @@ export function LocalVideoPlayer({
               type="button"
               onClick={togglePlay}
               aria-label={playing ? 'Pause' : 'Play'}
-              className="rounded-lg bg-indigo-600 p-2 text-white transition hover:bg-indigo-500"
+              className="rounded-lg bg-rose-600 p-2 text-white transition hover:bg-rose-500"
             >
               {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             </button>
@@ -367,7 +354,7 @@ export function LocalVideoPlayer({
                 setVolume(Number(e.target.value));
               }}
               aria-label="Volume"
-              className="h-1 w-20 cursor-pointer accent-indigo-500"
+              className="h-1 w-20 cursor-pointer accent-rose-500"
             />
 
             <select
@@ -385,28 +372,6 @@ export function LocalVideoPlayer({
           </div>
 
           <div className="flex items-center gap-1.5">
-            {onAddBookmarkAt && (
-              <button
-                type="button"
-                onClick={() => onAddBookmarkAt(Math.floor(currentTime))}
-                title="Bookmark current timestamp"
-                className="inline-flex items-center gap-1 rounded-md border border-slate-700 px-2 py-1 text-[11px] text-slate-200 hover:bg-white/10"
-              >
-                <BookmarkPlus className="h-3.5 w-3.5" />
-                Bookmark
-              </button>
-            )}
-            {onAddNoteAt && (
-              <button
-                type="button"
-                onClick={() => onAddNoteAt(Math.floor(currentTime))}
-                title="Add note at current timestamp"
-                className="inline-flex items-center gap-1 rounded-md border border-slate-700 px-2 py-1 text-[11px] text-slate-200 hover:bg-white/10"
-              >
-                <MessageSquarePlus className="h-3.5 w-3.5" />
-                Note
-              </button>
-            )}
             {playbackInfo.subtitleUrl ? (
               <button
                 type="button"
@@ -414,7 +379,7 @@ export function LocalVideoPlayer({
                 title={subtitlesEnabled ? 'Hide subtitles' : 'Show subtitles'}
                 className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] ${
                   subtitlesEnabled
-                    ? 'border-indigo-500 bg-indigo-500/20 text-indigo-300'
+                    ? 'border-rose-500 bg-rose-500/20 text-rose-300'
                     : 'border-slate-700 text-slate-400 hover:bg-white/10'
                 }`}
               >

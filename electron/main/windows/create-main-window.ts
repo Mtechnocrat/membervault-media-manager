@@ -9,7 +9,7 @@ export function createMainWindow(): BrowserWindow {
     minWidth: 980,
     minHeight: 640,
     show: false,
-    title: 'MemberVault',
+    title: 'CineVault',
     backgroundColor: '#0b0e14',
     autoHideMenuBar: true,
     webPreferences: {
@@ -23,6 +23,7 @@ export function createMainWindow(): BrowserWindow {
   });
 
   mainWindow.on('ready-to-show', () => {
+    mainWindow.maximize();
     mainWindow.show();
   });
 

@@ -1,4 +1,12 @@
 export const IPC_CHANNELS = {
+  EXTENSION_SETUP: 'extension:setup',
+  EXTENSION_STATUS: 'extension:status',
+  HANDOFF_STATUS: 'handoff:status',
+  HANDOFF_CHANGED: 'handoff:changed',
+  HANDOFF_CLEAR: 'handoff:clear',
+  CINEMA_SEARCH: 'cinema:search',
+  CINEMA_FILES: 'cinema:files',
+  CINEMA_OPEN: 'cinema:open',
   // Dashboard
   DASHBOARD_GET: 'dashboard:get',
 

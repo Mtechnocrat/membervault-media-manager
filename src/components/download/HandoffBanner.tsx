@@ -1,0 +1,158 @@
+import { useEffect, useState } from 'react';
+import { CheckCircle2, Globe, LoaderCircle, X } from 'lucide-react';
+import { useBrowserConnection } from './useBrowserConnection';
+import { useApp } from '../../app/AppContext';
+
+export function HandoffBanner({ onSetup }: { onSetup: () => void }) {
+  const { openImportMedia, notify, navigate, page, handoff: status } = useApp();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (status?.phase !== 'waiting') return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [status]);
+  const chrome = useBrowserConnection('chrome', status?.phase === 'waiting');
+  const firefox = useBrowserConnection('firefox', status?.phase === 'waiting');
+  if (!status) return null;
+  const connected = [chrome.connected && 'Chrome', firefox.connected && 'Firefox']
+    .filter(Boolean)
+    .join(' or ');
+  const captureStep = connected
+    ? 'Start the download in your open ' + connected + ' tab.'
+    : chrome.offline || firefox.offline
+      ? 'Local capture is unavailable. Open Extension setup to troubleshoot.'
+      : 'No extension detected yet. Click the CineVault toolbar icon in your browser or open Extension setup.';
+  const { phase, source, zip, catalog, waitingForCatalog } = status;
+  const instructions = {
+    server: 'Looking for Fast Server. Keep the selected tab open.',
+    fast: 'Fast Server selected. Waiting for the verification sequence in your browser.',
+    retry: 'Fast Server failed. Returning to the server list.',
+    backup: 'Using Server 2. Waiting for the verification sequence in your browser.',
+    resume: 'Resume Cloud selected. Waiting for the matching download page.',
+    cloud: 'Cloud Resume selected. Waiting for the next page or the download.',
+    generating: 'Preparing the cloud file. Keep the browser tab open until the download starts.',
+    download: 'Cloud download requested. Waiting for the browser to start the transfer.',
+    telegram: 'Telegram selected. Finish in Telegram. App downloads are outside browser capture.',
+    failed: 'Both servers reported an error. Choose another link manually.'
+  };
+  const helper = [chrome, firefox].some(
+    (client) => client.connected && client.status?.providerAccess
+  );
+  const nextStep = status.unexpectedPage
+    ? status.providerStep === 'server' || status.providerStep === 'retry'
+      ? 'The expected server option is missing. Return to the server list or choose another link.'
+      : 'The file page appeared before the verification step. Return to the provider tab or finish manually.'
+    : status.waitingForUser
+      ? 'CineVault is following the verification sequence. If it stalls, continue in the open tab.'
+      : status.providerStep && connected
+        ? helper
+          ? instructions[status.providerStep]
+          : 'Allow HTTPS access from the v1.6.1 extension icon, or finish in your browser.'
+        : catalog
+          ? catalog.kind === 'results'
+            ? 'Select a title in Discover to open its listing.'
+            : 'Choose the quality and file in Discover.'
+          : waitingForCatalog && connected
+            ? chrome.supportsCatalog || firefox.supportsCatalog
+              ? 'Keep the matching tab visible. Results and file choices will appear in Discover.'
+              : 'Update the extension to version 1.6.1 in Extension setup to return results automatically.'
+            : captureStep;
+  const seconds = Math.max(0, Math.ceil((status.expiresAt - now) / 1000));
+  const text = {
+    waiting: [
+      (status.unexpectedPage
+        ? 'Paused'
+        : status.waitingForUser
+          ? 'Waiting for you'
+          : status.providerStep
+            ? 'Provider'
+            : catalog
+              ? 'Choices received'
+              : waitingForCatalog
+                ? 'Waiting for the catalog'
+                : 'Waiting for ' + (zip ? 'a ZIP' : 'a video')) +
+        ' · ' +
+        Math.floor(seconds / 60) +
+        ':' +
+        String(seconds % 60).padStart(2, '0'),
+      nextStep
+    ],
+    checking: ['Checking download', 'Keep the browser open while CineVault checks the file.'],
+    browser: [
+      'Downloading in your browser',
+      'The direct link could not be queued. CineVault will show when the browser finishes.'
+    ],
+    complete: [
+      'Browser download complete',
+      zip
+        ? 'Find the ZIP in your browser downloads. Extract trusted episodes before importing.'
+        : 'Import the downloaded video to play it offline.'
+    ],
+    interrupted: [
+      'Browser download interrupted',
+      'Open your browser downloads to resume or retry.'
+    ],
+    expired: [
+      'Browser tracking expired',
+      'Check your browser downloads. Choose “Use open tab” in Discover to restart tracking.'
+    ]
+  }[phase];
+  const Icon = phase === 'complete' ? CheckCircle2 : phase === 'checking' ? LoaderCircle : Globe;
+  async function dismiss() {
+    const res = await window.memberVault.cinema.dismiss();
+    if (!res.ok) notify('error', res.error.message);
+  }
+  return (
+    <div
+      className="flex shrink-0 items-center gap-4 border-b px-6 py-3 text-sm"
+      style={{ background: 'var(--accent-soft)', borderColor: 'var(--border)' }}
+    >
+      <Icon
+        size={20}
+        className={phase === 'checking' ? 'animate-spin' : ''}
+        style={{ color: 'var(--accent)' }}
+      />
+      <div
+        role="status"
+        className="min-w-0 flex-1"
+        aria-live={phase === 'waiting' ? 'off' : 'polite'}
+      >
+        <strong>
+          {source} · {text[0]}
+        </strong>
+        <p className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
+          {text[1]}
+        </p>
+      </div>
+      {status.providerStep && page !== 'activity' && (
+        <button className="mv-btn-secondary px-3 py-2 text-xs" onClick={() => navigate('activity')}>
+          View activity
+        </button>
+      )}
+      {phase === 'waiting' && !catalog && (
+        <button className="mv-btn-secondary px-3 py-2 text-xs" onClick={onSetup}>
+          Extension setup
+        </button>
+      )}
+      {phase === 'complete' && (
+        <button
+          className="mv-btn-primary px-3 py-2 text-xs"
+          onClick={() => {
+            void dismiss();
+            openImportMedia();
+          }}
+        >
+          Import video
+        </button>
+      )}
+      <button
+        aria-label="Dismiss browser tracking"
+        title="Dismiss browser tracking"
+        onClick={() => void dismiss()}
+      >
+        <X size={18} />
+      </button>
+    </div>
+  );
+}

@@ -90,7 +90,7 @@ export function OfflineMediaPage() {
         notify('error', res.error.message);
         return;
       }
-      notify('success', 'Deleted managed copy from MemberVault storage.');
+      notify('success', 'Deleted managed copy from CineVault storage.');
       setDeleteCopyTarget(null);
       bumpRefresh();
     } finally {
@@ -102,11 +102,14 @@ export function OfflineMediaPage() {
     <div className="space-y-6 pb-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: 'var(--text-primary)' }}>
+          <h1
+            className="text-2xl font-bold tracking-tight"
+            style={{ color: 'var(--text-primary)' }}
+          >
             Offline Media
           </h1>
           <p className="mt-1 text-sm" style={{ color: 'var(--text-muted)' }}>
-            Authorized local video files stored in MemberVault or referenced from disk.
+            Play saved videos and reconnect missing files.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -130,7 +133,7 @@ export function OfflineMediaPage() {
       </div>
 
       {stats && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="storage-summary grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="mv-card p-4">
             <div className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
               Managed Storage Used
@@ -138,7 +141,11 @@ export function OfflineMediaPage() {
             <div className="mt-1 text-xl font-bold" style={{ color: 'var(--text-primary)' }}>
               {formatBytes(stats.managedMediaBytes)}
             </div>
-            <div className="mt-1 truncate text-[11px]" style={{ color: 'var(--text-muted)' }} title={stats.managedMediaDir}>
+            <div
+              className="mt-1 truncate text-[11px]"
+              style={{ color: 'var(--text-muted)' }}
+              title={stats.managedMediaDir}
+            >
               {stats.managedFileCount} managed {stats.managedFileCount === 1 ? 'file' : 'files'}
             </div>
           </div>
@@ -211,22 +218,31 @@ export function OfflineMediaPage() {
                   <button
                     type="button"
                     onClick={() => navigate('video_detail', { videoId: video.id })}
-                    className="block max-w-full truncate text-left text-sm font-semibold hover:text-indigo-400"
+                    className="block max-w-full truncate text-left text-sm font-semibold hover:text-rose-400"
                     style={{ color: 'var(--text-primary)' }}
                   >
                     {video.title}
                   </button>
-                  <div className="mt-0.5 truncate text-xs" style={{ color: 'var(--text-muted)' }} title={mediaFile.filePath}>
+                  <div
+                    className="mt-0.5 truncate text-xs"
+                    style={{ color: 'var(--text-muted)' }}
+                    title={mediaFile.filePath}
+                  >
                     {mediaFile.originalFileName} · {formatBytes(mediaFile.fileSizeBytes)} ·{' '}
                     {formatDuration(mediaFile.durationSeconds)} ·{' '}
-                    {mediaFile.storageMode === 'managed_copy' ? 'Managed copy' : 'External reference'}
+                    {mediaFile.storageMode === 'managed_copy'
+                      ? 'Managed copy'
+                      : 'External reference'}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     <AvailabilityBadge status={video.availability} />
                     {mediaFile.subtitlePath && (
                       <span
                         className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs"
-                        style={{ backgroundColor: 'var(--bg-surface-2)', color: 'var(--text-secondary)' }}
+                        style={{
+                          backgroundColor: 'var(--bg-surface-2)',
+                          color: 'var(--text-secondary)'
+                        }}
                       >
                         <Subtitles className="h-3 w-3" />
                         Subtitles attached
@@ -318,7 +334,7 @@ export function OfflineMediaPage() {
         title="Delete managed media copy?"
         message={
           deleteCopyTarget
-            ? `Permanently delete the managed copy "${deleteCopyTarget.mediaFile.originalFileName}" (${formatBytes(deleteCopyTarget.mediaFile.fileSizeBytes)}) from MemberVault's storage folder? This cannot be undone.`
+            ? `Permanently delete the managed copy "${deleteCopyTarget.mediaFile.originalFileName}" (${formatBytes(deleteCopyTarget.mediaFile.fileSizeBytes)}) from CineVault's storage folder? This cannot be undone.`
             : ''
         }
         confirmLabel="Delete Managed Copy"

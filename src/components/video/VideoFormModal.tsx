@@ -6,7 +6,7 @@ import { useApp } from '../../app/AppContext';
 import { Modal } from '../common/Modal';
 
 export function VideoFormModal() {
-  const { videoModal, closeVideoModal, playlists, bumpRefresh, notify } = useApp();
+  const { videoModal, closeVideoModal, bumpRefresh, notify } = useApp();
   const editing = videoModal.editing;
 
   const [url, setUrl] = useState('');
@@ -17,8 +17,6 @@ export function VideoFormModal() {
   const [visibility, setVisibility] = useState<Visibility>('unknown');
   const [completionStatus, setCompletionStatus] = useState<CompletionStatus>('not_started');
   const [tagsInput, setTagsInput] = useState('');
-  const [selectedPlaylists, setSelectedPlaylists] = useState<string[]>([]);
-  const [initialNote, setInitialNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,8 +32,6 @@ export function VideoFormModal() {
       setVisibility(editing.visibility);
       setCompletionStatus(editing.completionStatus);
       setTagsInput(editing.tags.map((t) => t.name).join(', '));
-      setSelectedPlaylists(editing.playlistIds);
-      setInitialNote('');
     } else {
       setUrl('');
       setAuthorizedMediaUrl('');
@@ -45,10 +41,8 @@ export function VideoFormModal() {
       setVisibility('members_only');
       setCompletionStatus('not_started');
       setTagsInput('');
-      setSelectedPlaylists(videoModal.defaultPlaylistId ? [videoModal.defaultPlaylistId] : []);
-      setInitialNote('');
     }
-  }, [videoModal.open, editing, videoModal.defaultPlaylistId]);
+  }, [videoModal.open, editing]);
 
   const urlCheck = useMemo(() => {
     if (!url.trim()) return null;
@@ -56,12 +50,6 @@ export function VideoFormModal() {
   }, [url]);
 
   const isLocalOnly = editing?.sourceType === 'local';
-
-  const togglePlaylist = (id: string) => {
-    setSelectedPlaylists((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -98,8 +86,7 @@ export function VideoFormModal() {
           description: description.trim() || null,
           visibility,
           completionStatus,
-          tags,
-          playlistIds: selectedPlaylists
+          tags
         });
         if (!res.ok) {
           setError(res.error.message);
@@ -116,9 +103,7 @@ export function VideoFormModal() {
           description: description.trim() || null,
           visibility,
           completionStatus,
-          tags,
-          playlistIds: selectedPlaylists,
-          initialNote: initialNote.trim() || undefined
+          tags
         });
         if (!res.ok) {
           setError(res.error.message);
@@ -139,7 +124,7 @@ export function VideoFormModal() {
       title={editing ? 'Edit Library Item' : 'Add YouTube Video Link'}
       subtitle={
         editing
-          ? 'Update metadata, visibility, tags, and playlist membership.'
+          ? 'Update metadata, visibility, and tags.'
           : 'Save a public or Members-only link you already have access to. Saved links are marked Online only.'
       }
       onClose={closeVideoModal}
@@ -156,14 +141,17 @@ export function VideoFormModal() {
           >
             <Info className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--online)' }} />
             <span>
-              MemberVault does <strong>not</strong> download or extract YouTube streams. Online links
+              CineVault does <strong>not</strong> download or extract YouTube streams. Online links
               open in your normal browser where YouTube checks your access.
             </span>
           </div>
         )}
 
         <div>
-          <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+          <label
+            className="mb-1 block text-xs font-medium"
+            style={{ color: 'var(--text-secondary)' }}
+          >
             YouTube URL {isLocalOnly ? '(optional)' : '*'}
           </label>
           <div className="relative">
@@ -194,7 +182,10 @@ export function VideoFormModal() {
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+            <label
+              className="mb-1 block text-xs font-medium"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               Title *
             </label>
             <input
@@ -206,7 +197,10 @@ export function VideoFormModal() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+            <label
+              className="mb-1 block text-xs font-medium"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               Channel / Creator
             </label>
             <input
@@ -221,7 +215,10 @@ export function VideoFormModal() {
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+            <label
+              className="mb-1 block text-xs font-medium"
+              style={{ color: 'var(--text-secondary)' }}
+            >
               Visibility Classification
             </label>
             <select
@@ -235,8 +232,11 @@ export function VideoFormModal() {
             </select>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-              Learning Status
+            <label
+              className="mb-1 block text-xs font-medium"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              Watch status
             </label>
             <select
               value={completionStatus}
@@ -251,7 +251,10 @@ export function VideoFormModal() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+          <label
+            className="mb-1 block text-xs font-medium"
+            style={{ color: 'var(--text-secondary)' }}
+          >
             Authorized Direct Download URL (optional, HTTPS)
           </label>
           <input
@@ -262,12 +265,15 @@ export function VideoFormModal() {
             className="mv-input w-full px-3 py-2 text-sm"
           />
           <p className="mt-1 text-[11px]" style={{ color: 'var(--text-muted)' }}>
-            Used by Download Center and playlist &ldquo;Download Available Media&rdquo; for creator-provided direct files only.
+            Used by Download Center for creator-provided direct files only.
           </p>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+          <label
+            className="mb-1 block text-xs font-medium"
+            style={{ color: 'var(--text-secondary)' }}
+          >
             Description
           </label>
           <textarea
@@ -280,60 +286,20 @@ export function VideoFormModal() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
+          <label
+            className="mb-1 block text-xs font-medium"
+            style={{ color: 'var(--text-secondary)' }}
+          >
             Tags (comma-separated)
           </label>
           <input
             type="text"
             value={tagsInput}
             onChange={(e) => setTagsInput(e.target.value)}
-            placeholder="typescript, architecture, module-1"
+            placeholder="thriller, sci-fi, season 1"
             className="mv-input w-full px-3 py-2 text-sm"
           />
         </div>
-
-        {playlists.length > 0 && (
-          <div>
-            <label className="mb-1.5 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-              Add to Playlists
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {playlists.map((pl) => {
-                const active = selectedPlaylists.includes(pl.id);
-                return (
-                  <button
-                    key={pl.id}
-                    type="button"
-                    onClick={() => togglePlaylist(pl.id)}
-                    className="rounded-lg border px-2.5 py-1 text-xs font-medium transition"
-                    style={{
-                      backgroundColor: active ? 'var(--accent-soft)' : 'var(--bg-surface-2)',
-                      borderColor: active ? 'var(--accent)' : 'var(--border)',
-                      color: active ? 'var(--accent)' : 'var(--text-secondary)'
-                    }}
-                  >
-                    {pl.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {!editing && (
-          <div>
-            <label className="mb-1 block text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>
-              Initial Note (optional)
-            </label>
-            <textarea
-              value={initialNote}
-              onChange={(e) => setInitialNote(e.target.value)}
-              rows={2}
-              placeholder="Key takeaways or why you saved this video..."
-              className="mv-input w-full resize-none px-3 py-2 text-sm"
-            />
-          </div>
-        )}
 
         {error && (
           <div
@@ -349,7 +315,11 @@ export function VideoFormModal() {
         )}
 
         <div className="flex justify-end gap-2 pt-2">
-          <button type="button" onClick={closeVideoModal} className="mv-btn-secondary px-4 py-2 text-sm">
+          <button
+            type="button"
+            onClick={closeVideoModal}
+            className="mv-btn-secondary px-4 py-2 text-sm"
+          >
             Cancel
           </button>
           <button type="submit" disabled={saving} className="mv-btn-primary px-4 py-2 text-sm">
