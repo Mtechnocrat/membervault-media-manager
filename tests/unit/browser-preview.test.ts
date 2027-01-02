@@ -18,7 +18,7 @@ describe('Live browser window preview', () => {
   const request = { frame, userGesture: true, videoRequested: true, audioRequested: false };
   beforeEach(() => {
     vi.resetAllMocks();
-    installBrowserPreview(() => win as unknown as Electron.BrowserWindow);
+    installBrowserPreview(() => win as unknown as Electron.BrowserWindow, 'darwin');
   });
   function handler() {
     return vi.mocked(session.defaultSession.setDisplayMediaRequestHandler).mock.calls[0][0]!;
@@ -74,6 +74,11 @@ describe('Live browser window preview', () => {
     await vi.waitFor(() => expect(callback).toHaveBeenCalledTimes(2));
     expect(callback).toHaveBeenLastCalledWith({});
   });
+  it('leaves Linux capture to the desktop screen-sharing picker', () => {
+    vi.mocked(session.defaultSession.setDisplayMediaRequestHandler).mockClear();
+    installBrowserPreview(() => win as unknown as Electron.BrowserWindow, 'linux');
+    expect(session.defaultSession.setDisplayMediaRequestHandler).not.toHaveBeenCalled();
+  });
 });
 
 it('rejects a second request while a user is choosing a window', async () => {
@@ -83,7 +88,7 @@ it('rejects a second request while a user is choosing a window', async () => {
     getMediaSourceId: () => 'window:own',
     webContents: { mainFrame: frame }
   };
-  installBrowserPreview(() => win as unknown as Electron.BrowserWindow);
+  installBrowserPreview(() => win as unknown as Electron.BrowserWindow, 'darwin');
   const handler = vi
     .mocked(session.defaultSession.setDisplayMediaRequestHandler)
     .mock.calls.at(-1)![0]!;
