@@ -13,6 +13,7 @@ import { ToastContainer, type ToastMessage } from '../components/common/Toast';
 
 export type RoutePage =
   'activity' | 'cinema' | 'library' | 'offline' | 'downloads' | 'video_detail' | 'settings';
+export type TextSize = 'normal' | 'large' | 'largest';
 
 interface ImportModalOptions {
   targetVideo?: VideoWithMeta | null;
@@ -31,6 +32,8 @@ interface AppContextValue {
   settings: AppSettings | null;
   reloadSettings: () => Promise<void>;
   applyTheme: (theme: ThemeMode) => void;
+  textSize: TextSize;
+  setTextSize: (size: TextSize) => void;
 
   librarySummary: { total: number; offline: number };
   reloadSummary: () => Promise<void>;
@@ -77,6 +80,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [globalSearch, setGlobalSearch] = useState('');
 
   const [settings, setSettings] = useState<AppSettings | null>(null);
+  const [textSize, setTextSizeState] = useState<TextSize>(() => {
+    const stored = localStorage.getItem('cinevault-text-size');
+    return stored === 'large' || stored === 'largest' ? stored : 'normal';
+  });
   const [librarySummary, setLibrarySummary] = useState({ total: 0, offline: 0 });
   const [activeDownloadsCount, setActiveDownloadsCount] = useState(0);
   const [refreshToken, setRefreshToken] = useState(0);
@@ -114,6 +121,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       root.classList.toggle('dark', theme === 'dark');
     }
   }, []);
+
+  const setTextSize = useCallback((size: TextSize) => {
+    setTextSizeState(size);
+    localStorage.setItem('cinevault-text-size', size);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.textSize = textSize;
+  }, [textSize]);
 
   const reloadSettings = useCallback(async () => {
     const res = await window.memberVault.settings.get();
@@ -234,6 +250,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       settings,
       reloadSettings,
       applyTheme,
+      textSize,
+      setTextSize,
       librarySummary,
       reloadSummary,
       activeDownloadsCount,
@@ -259,6 +277,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       settings,
       reloadSettings,
       applyTheme,
+      textSize,
+      setTextSize,
       librarySummary,
       reloadSummary,
       activeDownloadsCount,

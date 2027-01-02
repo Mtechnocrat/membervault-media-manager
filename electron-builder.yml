@@ -9,6 +9,7 @@ directories:
   output: release
 files:
   - out/**/*
+  - resources/icon.png
   - package.json
   - node_modules/better-sqlite3/**/*
   - node_modules/bindings/**/*
@@ -20,6 +21,7 @@ asarUnpack:
   - '**/*.node'
   - '**/better-sqlite3/**'
 win:
+  icon: resources/icon.ico
   target:
     - target: nsis
       arch:
@@ -32,6 +34,7 @@ nsis:
   createStartMenuShortcut: true
   deleteAppDataOnUninstall: false
 linux:
+  icon: resources/icon.png
   target:
     - AppImage
   category: Education
@@ -42,6 +45,7 @@ linux:
   mimeTypes:
     - x-scheme-handler/membervault
 mac:
+  icon: resources/icon.icns
   target:
     - dmg
   category: public.app-category.education

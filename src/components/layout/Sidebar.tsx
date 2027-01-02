@@ -1,9 +1,12 @@
-import { useLayoutEffect, useRef } from 'react';
-import { Play, Plus, HardDrive } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { HardDrive, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useApp } from '../../app/AppContext';
 import { sections } from './sections';
 export function Sidebar() {
-  const { page, navigate, activeDownloadsCount, librarySummary, openAddVideo } = useApp();
+  const { page, navigate, activeDownloadsCount, librarySummary } = useApp();
+  const [collapsed, setCollapsed] = useState(
+    () => localStorage.getItem('cinevault-sidebar-collapsed') === 'true'
+  );
   const rail = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const nav = rail.current;
@@ -19,19 +22,37 @@ export function Sidebar() {
     const observer = new ResizeObserver(update);
     observer.observe(nav);
     return () => observer.disconnect();
-  }, [page, activeDownloadsCount]);
+  }, [page, activeDownloadsCount, collapsed]);
+  function toggleRail() {
+    setCollapsed((current) => {
+      const next = !current;
+      localStorage.setItem('cinevault-sidebar-collapsed', String(next));
+      return next;
+    });
+  }
   return (
-    <aside className="vault-rail">
-      <button className="vault-brand" onClick={() => navigate('cinema')}>
-        <i>
-          <Play fill="currentColor" size={18} />
-        </i>
-        CineVault
-      </button>
+    <aside className="vault-rail" data-collapsed={collapsed}>
+      <div className="vault-rail-head">
+        <button className="vault-brand" onClick={() => navigate('cinema')}>
+          <span className="vault-brand-name">CineVault</span>
+          <span className="vault-brand-caption">PERSONAL MEDIA LIBRARY</span>
+        </button>
+        <button
+          className="vault-rail-toggle"
+          type="button"
+          onClick={toggleRail}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+        </button>
+      </div>
       <nav ref={rail} aria-label="Main navigation">
         {sections.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
+            title={label}
             onClick={() => navigate(id)}
             aria-current={(page === 'video_detail' ? 'library' : page) === id ? 'page' : undefined}
           >
@@ -47,13 +68,6 @@ export function Sidebar() {
           {librarySummary.offline} offline · {librarySummary.total} saved
         </span>
       </div>
-      <button
-        onClick={() => openAddVideo()}
-        className="mv-btn-secondary inline-flex items-center justify-center gap-2 py-3 text-sm"
-      >
-        <Plus size={16} />
-        Save video link
-      </button>
     </aside>
   );
 }

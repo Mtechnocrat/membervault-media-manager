@@ -66,7 +66,7 @@ export function HandoffBanner({ onSetup }: { onSetup: () => void }) {
   const seconds = Math.max(0, Math.ceil((status.expiresAt - now) / 1000));
   const text = {
     waiting: [
-      (status.unexpectedPage
+      status.unexpectedPage
         ? 'Paused'
         : status.waitingForUser
           ? 'Waiting for you'
@@ -76,11 +76,7 @@ export function HandoffBanner({ onSetup }: { onSetup: () => void }) {
               ? 'Choices received'
               : waitingForCatalog
                 ? 'Waiting for the catalog'
-                : 'Waiting for ' + (zip ? 'a ZIP' : 'a video')) +
-        ' · ' +
-        Math.floor(seconds / 60) +
-        ':' +
-        String(seconds % 60).padStart(2, '0'),
+                : 'Waiting for ' + (zip ? 'a ZIP' : 'a video'),
       nextStep
     ],
     checking: ['Checking download', 'Keep the browser open while CineVault checks the file.'],
@@ -109,10 +105,7 @@ export function HandoffBanner({ onSetup }: { onSetup: () => void }) {
     if (!res.ok) notify('error', res.error.message);
   }
   return (
-    <div
-      className="flex shrink-0 items-center gap-4 border-b px-6 py-3 text-sm"
-      style={{ background: 'var(--accent-soft)', borderColor: 'var(--border)' }}
-    >
+    <section className="handoff-banner" data-phase={phase} aria-label="Browser handoff status">
       <Icon
         size={20}
         className={phase === 'checking' ? 'animate-spin' : ''}
@@ -123,26 +116,31 @@ export function HandoffBanner({ onSetup }: { onSetup: () => void }) {
         className="min-w-0 flex-1"
         aria-live={phase === 'waiting' ? 'off' : 'polite'}
       >
-        <strong>
-          {source} · {text[0]}
-        </strong>
-        <p className="mt-0.5 text-xs" style={{ color: 'var(--text-secondary)' }}>
-          {text[1]}
-        </p>
+        <span className="handoff-banner-source">{source} · BROWSER HANDOFF</span>
+        <strong className="handoff-banner-state">{text[0]}</strong>
+        <p>{text[1]}</p>
       </div>
+      {phase === 'waiting' && (
+        <div className="handoff-countdown" role="timer" aria-label={`${seconds} seconds remaining`}>
+          <span>TIME REMAINING</span>
+          <strong>
+            {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+          </strong>
+        </div>
+      )}
       {status.providerStep && page !== 'activity' && (
-        <button className="mv-btn-secondary px-3 py-2 text-xs" onClick={() => navigate('activity')}>
+        <button className="handoff-banner-primary" onClick={() => navigate('activity')}>
           View activity
         </button>
       )}
       {phase === 'waiting' && !catalog && (
-        <button className="mv-btn-secondary px-3 py-2 text-xs" onClick={onSetup}>
+        <button className="handoff-banner-secondary" onClick={onSetup}>
           Extension setup
         </button>
       )}
       {phase === 'complete' && (
         <button
-          className="mv-btn-primary px-3 py-2 text-xs"
+          className="handoff-banner-primary"
           onClick={() => {
             void dismiss();
             openImportMedia();
@@ -152,12 +150,13 @@ export function HandoffBanner({ onSetup }: { onSetup: () => void }) {
         </button>
       )}
       <button
+        className="handoff-banner-dismiss"
         aria-label="Dismiss browser tracking"
         title="Dismiss browser tracking"
         onClick={() => void dismiss()}
       >
         <X size={18} />
       </button>
-    </div>
+    </section>
   );
 }

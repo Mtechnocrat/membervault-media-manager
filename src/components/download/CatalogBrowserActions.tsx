@@ -12,7 +12,7 @@ interface Props extends CinemaPage {
 }
 
 export function CatalogBrowserActions({ industry, url, error, disabled, listingZip }: Props) {
-  const { handoff, notify } = useApp();
+  const { handoff, notify, settings } = useApp();
   const current = handoff?.pageUrl?.split('#')[0] === url.split('#')[0] ? handoff : null;
   const [searchZip, setSearchZip] = useState(current?.zip ?? false);
   const [pending, setPending] = useState(false);
@@ -20,6 +20,12 @@ export function CatalogBrowserActions({ industry, url, error, disabled, listingZ
   const waiting = current?.phase === 'waiting' && current.zip === captureZip;
   const transferring = current?.phase === 'checking' || current?.phase === 'browser';
   const busy = disabled || pending || transferring;
+  const browserName =
+    settings?.catalogBrowser === 'brave'
+      ? 'Brave'
+      : settings?.catalogBrowser === 'firefox'
+        ? 'Firefox'
+        : 'Chrome';
 
   async function start(useExistingTab: boolean, zip = captureZip) {
     if (busy) return;
@@ -42,28 +48,44 @@ export function CatalogBrowserActions({ industry, url, error, disabled, listingZ
 
   if (current?.phase === 'waiting' && current.catalog?.kind === 'files')
     return (
-      <p className="sub" role="status">
-        {current.catalog.items.some((file) => file.browserOnly)
-          ? 'Choose a quality and start the download. If verification stalls, continue in your browser.'
-          : 'Choose a file to add to Download Center.'}
-      </p>
+      <div className="catalog-handoff-note" role="status">
+        <Globe size={19} />
+        <p>
+          {current.catalog.items.some((file) => file.browserOnly)
+            ? 'Choose a quality and start the download. If the provider needs attention, continue in your ' +
+              browserName +
+              ' tab. CineVault will show recognized handoff steps here.'
+            : 'Choose a file to add to Download Center.'}
+        </p>
+      </div>
     );
   return (
-    <div className="space-y-3">
-      {error && !current && (
-        <p className="sub" role="status">
-          {error}
-        </p>
-      )}
+    <div className="catalog-handoff">
+      <div className="catalog-handoff-note" role="status">
+        <Globe size={19} />
+        <div>
+          <strong>{error && !current ? 'Continue in your browser' : 'Browser handoff'}</strong>
+          <p>
+            {error && !current
+              ? 'CineVault could not load this page directly. Your ' +
+                browserName +
+                ' session can open it; the extension can return visible choices when connected.'
+              : 'CineVault opens the selected catalog in ' +
+                browserName +
+                ' and tracks supported handoff steps while you stay in the app.'}
+          </p>
+        </div>
+      </div>
+      {error && !current && <p className="catalog-handoff-error">{error}</p>}
       {waiting && current.providerStep && (
-        <p className="sub" role="status">
+        <p className="catalog-handoff-status" role="status">
           {current.unexpectedPage
             ? 'The provider opened an unexpected page. Reopen the listing and select a link that starts at the server list.'
             : 'Keep the provider tab open. CineVault will follow recognized verification steps.'}
         </p>
       )}
       {waiting && !current.providerStep && (
-        <p className="sub" role="status">
+        <p className="catalog-handoff-status" role="status">
           {current.waitingForCatalog
             ? 'Keep the matching tab visible. If no choices appear here, start the download on the site and the extension will track it.'
             : 'Start the ' +
@@ -72,20 +94,16 @@ export function CatalogBrowserActions({ industry, url, error, disabled, listingZ
         </p>
       )}
       {transferring ? (
-        <p className="sub" role="status">
+        <p className="catalog-handoff-status" role="status">
           Tracking your download.
         </p>
       ) : (
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="catalog-handoff-actions">
           {!waiting && (
             <button
               type="button"
               disabled={busy}
-              className={
-                error
-                  ? 'mv-btn-primary inline-flex items-center gap-2 px-4 py-2 text-sm'
-                  : 'cinema-link'
-              }
+              className="catalog-handoff-primary"
               onClick={() => void start(true)}
             >
               {pending ? <LoaderCircle size={15} className="animate-spin" /> : <Globe size={15} />}
@@ -94,7 +112,7 @@ export function CatalogBrowserActions({ industry, url, error, disabled, listingZ
           )}
           <button
             type="button"
-            className="cinema-link"
+            className="catalog-handoff-secondary"
             disabled={busy}
             onClick={() => void start(false)}
           >
@@ -102,7 +120,7 @@ export function CatalogBrowserActions({ industry, url, error, disabled, listingZ
             <ArrowUpRight size={15} />
           </button>
           {listingZip === undefined && industry !== 'archive' && (
-            <label className="inline-flex items-center gap-2 text-xs">
+            <label className="catalog-handoff-zip">
               <input
                 type="checkbox"
                 checked={searchZip}
@@ -116,12 +134,6 @@ export function CatalogBrowserActions({ industry, url, error, disabled, listingZ
             </label>
           )}
         </div>
-      )}
-      {error && !current && (
-        <p className="sub">
-          Already have the page open? Choose “Use open tab” and switch to it. The extension will
-          check for visible choices.
-        </p>
       )}
     </div>
   );

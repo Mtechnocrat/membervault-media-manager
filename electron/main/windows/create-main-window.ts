@@ -1,9 +1,12 @@
 import path from 'path';
-import { BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, shell } from 'electron';
 import { isSafeYouTubeUrl } from '@shared/youtube';
 
 export function createMainWindow(): BrowserWindow {
+  const icon = path.join(app.getAppPath(), 'resources', 'icon.png');
+  if (process.platform === 'darwin' && !app.isPackaged) app.dock?.setIcon(icon);
   const mainWindow = new BrowserWindow({
+    icon,
     width: 1320,
     height: 840,
     minWidth: 980,

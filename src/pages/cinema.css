@@ -7,9 +7,12 @@
   position: relative;
   isolation: isolate;
   z-index: 1;
+  min-height: min(68vh, 720px);
+  display: grid;
+  place-items: center;
   color: white;
-  padding: clamp(28px, 3.5vw, 58px);
-  border-radius: 24px;
+  padding: clamp(54px, 6vw, 100px) 30px;
+  border-radius: 28px;
   background: #1f1623;
 }
 .vista-art {
@@ -85,11 +88,11 @@
   color: #ffbbb0;
 }
 .vista h1 {
-  font-size: clamp(36px, 4vw, 68px);
+  font-size: clamp(50px, 5.5vw, 88px);
   font-weight: 750;
   line-height: 1.1;
   letter-spacing: -0.055em;
-  margin: 14px 0 28px;
+  margin: 18px 0 36px;
 }
 
 .catalogs {
@@ -106,8 +109,8 @@
 }
 .catalogs button {
   border-radius: 999px;
-  font-size: 13px;
-  padding: 8px 17px;
+  font-size: 15px;
+  padding: 12px 23px;
   color: #fff;
   font-weight: 600;
   transition: color 250ms ease;
@@ -135,15 +138,15 @@
   color: #281521;
 }
 .cinema-search {
-  width: min(670px, 84%);
+  width: min(860px, 90%);
   position: relative;
   background: #fff;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 15px;
   color: #53505b;
-  padding: 7px 7px 7px 19px;
-  border-radius: 16px;
+  padding: 10px 10px 10px 22px;
+  border-radius: 18px;
   box-shadow: 0 8px 32px #1b0e1e38;
 }
 .cinema-search:focus-within {
@@ -154,22 +157,22 @@
   flex: 1;
   min-width: 0;
   color: #1d1920;
-  font-size: 15px;
+  font-size: 19px;
 }
 .cinema-search input::placeholder {
   color: #73717b;
 }
 .cinema-search > .mv-btn-primary {
   display: flex;
-  height: 45px;
+  height: 56px;
   align-items: center;
   gap: 9px;
-  padding: 0 20px;
-  font-size: 14px;
+  padding: 0 25px;
+  font-size: 16px;
   background: #d63447;
 }
 .source {
-  font-size: 12px;
+  font-size: 14px;
   color: #f6e6eb;
   margin-top: 15px;
 }
@@ -357,5 +360,243 @@
 @media (prefers-reduced-motion: reduce) {
   .download-start[data-busy='true'] {
     animation: none;
+  }
+}
+
+/* Discover: cinematic search surface, with the existing catalog flow intact. */
+.cinema {
+  --cinema-ink: #f1eee9;
+}
+
+.cinema .vista {
+  min-height: clamp(560px, 66vh, 760px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  padding: clamp(52px, 6vw, 96px);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: #0c0d0f;
+  box-shadow: none;
+}
+
+.cinema .vista-art {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  background-image:
+    linear-gradient(90deg, #08090cf5 0%, #090a0ccc 44%, #090a0c54 78%, #090a0c26 100%),
+    linear-gradient(0deg, #090a0cbb, transparent 42%), url('../assets/cinevault-feature-art.png');
+  background-position: center;
+  background-size: cover;
+  filter: saturate(0.8);
+}
+
+.cinema .vista-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid #ffffff12;
+  background: linear-gradient(180deg, #07080c28 0%, transparent 30%, #05060848 100%);
+}
+
+.cinema .vista > .relative {
+  z-index: 1;
+  width: min(940px, 100%);
+  text-align: center;
+}
+
+.cinema .eyebrow {
+  gap: 10px;
+  color: #e6af70;
+  font: 13px/1.5 var(--font-mono);
+  letter-spacing: 0.18em;
+}
+
+.cinema .vista h1 {
+  margin: 20px 0 32px;
+  color: var(--cinema-ink);
+  font-family: var(--font-display);
+  font-size: clamp(54px, 6vw, 92px);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.05em;
+}
+
+.cinema .catalogs {
+  margin-bottom: 20px;
+  border-color: #ffffff3b;
+  border-radius: 3px;
+  background: #090a0ccc;
+  backdrop-filter: blur(10px);
+}
+
+.cinema .catalogs button {
+  border-radius: 2px;
+  min-height: 54px;
+  padding: 12px 27px;
+  color: #d1cfcb;
+  font: 15px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cinema .catalogs::before {
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: none;
+}
+
+.cinema .catalogs button[aria-pressed='true'] {
+  color: #fff;
+}
+
+.cinema .cinema-search {
+  width: min(880px, 100%);
+  min-height: 84px;
+  margin-inline: auto;
+  padding: 8px 8px 8px 22px;
+  gap: 15px;
+  border: 1px solid #ffffff4a;
+  border-radius: 3px;
+  background: #101114dc;
+  box-shadow: none;
+  color: var(--text-secondary);
+  backdrop-filter: blur(14px);
+}
+
+.cinema .cinema-search:focus-within {
+  border-color: var(--accent);
+  outline: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+  transform: none;
+}
+
+.cinema .cinema-search input {
+  color: #f5f2ed;
+  font-size: 20px;
+}
+
+.cinema .cinema-search input::placeholder {
+  color: #a5a3a0;
+}
+
+.cinema .cinema-search > .mv-btn-primary {
+  height: 66px;
+  border-radius: 2px;
+  padding-inline: 24px;
+  font: 15px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--accent);
+}
+
+.cinema .cinema-search > .mv-btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.cinema .source {
+  justify-content: center;
+  margin-top: 17px;
+  color: #d3c5ae;
+  font: 13px var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.cinema .suggest {
+  text-align: left;
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.cinema .title-row {
+  min-height: 78px;
+  font-size: 16px;
+}
+
+.cinema .title-row small {
+  font-size: 14px;
+}
+
+.cinema .suggest-feedback {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  margin: 0;
+  padding: 14px 18px;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
+.cinema .quick {
+  font-size: 16px;
+}
+
+.cinema .title-row,
+.cinema .quick {
+  min-height: 70px;
+  border-color: var(--border);
+  border-radius: 3px;
+}
+
+.cinema .type-icon {
+  border-radius: 3px;
+  background: var(--accent-soft);
+}
+
+.cinema .picker {
+  border-radius: 4px;
+  background: var(--bg-surface);
+  padding: clamp(22px, 3vw, 38px);
+}
+
+.cinema .picker fieldset button {
+  border-radius: 3px;
+  background: var(--bg-surface-2);
+}
+
+.cinema .picker fieldset button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: var(--accent-soft);
+}
+
+.cinema .download-start {
+  border-radius: 3px;
+}
+
+@media (max-width: 700px) {
+  .cinema .vista {
+    min-height: 480px;
+    padding: 24px;
+  }
+
+  .cinema .vista h1 {
+    font-size: clamp(42px, 11vw, 60px);
+  }
+
+  .cinema .catalogs button {
+    padding-inline: 12px;
+    font-size: 11px;
+  }
+
+  .cinema .vista-art {
+    background-position: 58% center;
+  }
+
+  .cinema .cinema-search {
+    flex-wrap: wrap;
+  }
+
+  .cinema .cinema-search input {
+    min-width: 70%;
+  }
+
+  .cinema .cinema-search > .mv-btn-primary {
+    flex: 1;
+    justify-content: center;
   }
 }
