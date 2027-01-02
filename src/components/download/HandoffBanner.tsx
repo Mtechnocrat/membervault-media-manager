@@ -27,7 +27,7 @@ export function HandoffBanner({ onSetup }: { onSetup: () => void }) {
     ? 'Start the download in your open ' + connected + ' tab.'
     : chrome.offline || brave.offline || firefox.offline
       ? 'Local capture is unavailable. Open Extension setup to troubleshoot.'
-      : 'No extension detected yet. Click the CineVault toolbar icon in your browser or open Extension setup.';
+      : 'CineVault needs access to this page to track the download. In the browser, open Extensions (puzzle-piece icon), choose CineVault, then review and approve access yourself. CineVault never clicks or grants browser permission prompts.';
   const { phase, source, zip, catalog, waitingForCatalog } = status;
   const instructions = {
     server: 'Looking for Fast Server. Keep the selected tab open.',
@@ -53,7 +53,7 @@ export function HandoffBanner({ onSetup }: { onSetup: () => void }) {
       : status.providerStep && connected
         ? helper
           ? instructions[status.providerStep]
-          : 'Allow HTTPS access from the v1.6.2 extension icon, or finish in your browser.'
+          : 'CineVault needs access to this provider page for automatic tracking. Click its extension icon and review the access prompt yourself; CineVault will not approve it for you.'
         : catalog
           ? catalog.kind === 'results'
             ? 'Select a title in Discover to open its listing.'

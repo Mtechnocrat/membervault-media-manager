@@ -9,7 +9,9 @@ import {
   Download,
   ExternalLink,
   LoaderCircle,
+  MousePointer2,
   MonitorPlay,
+  Puzzle,
   Radio
 } from 'lucide-react';
 import { useApp } from '../app/AppContext';
@@ -18,6 +20,7 @@ import './download-activity.css';
 
 export function DownloadActivityPage() {
   const { handoff, navigate } = useApp();
+  const isLinux = navigator.userAgent.toLowerCase().includes('linux');
   const [previewEnabled, setPreviewEnabled] = useState(true);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [streamError, setStreamError] = useState('');
@@ -74,6 +77,12 @@ export function DownloadActivityPage() {
       if (!mounted.current) return;
       if (error instanceof DOMException && error.name === 'NotAllowedError')
         setStreamError('Window sharing was cancelled or not allowed.');
+      else if (error instanceof DOMException && ['AbortError', 'NotReadableError'].includes(error.name))
+        setStreamError(
+          isLinux
+            ? 'Linux could not start screen sharing. Reopen the picker, choose the browser window (or Entire screen), and allow sharing in your desktop portal.'
+            : 'The selected window is unavailable. Reopen the picker and choose an open browser window.'
+        );
       else
         setStreamError(
           'Could not start the live view. Check screen recording permission and try again.'
@@ -120,6 +129,15 @@ export function DownloadActivityPage() {
     handoff.unexpectedPage ||
     handoff.providerStep === 'failed';
   const connected = chrome.connected || brave.connected || firefox.connected;
+  const connectedBrowser = [
+    { name: 'Chrome', state: chrome },
+    { name: 'Brave', state: brave },
+    { name: 'Firefox', state: firefox }
+  ].find(({ state }) => state.connected);
+  const needsSiteAccess =
+    handoff.phase === 'waiting' &&
+    connectedBrowser &&
+    !connectedBrowser.state.status?.providerAccess;
   const preview =
     previewEnabled && handoff.preview && now - handoff.preview.at < 12000 ? handoff.preview : null;
   const title = paused
@@ -182,6 +200,21 @@ export function DownloadActivityPage() {
               {paused ? 'Paused' : handoff.phase === 'waiting' ? 'In progress' : handoff.phase}
             </span>
           </div>
+          {isLinux && (
+            <aside className="activity-linux-guide" aria-label="Linux screen sharing instructions">
+              <div>
+                <span className="activity-overline">LINUX SCREEN SHARING</span>
+                <strong>Choose what CineVault can show</strong>
+                <p>Share only the browser you are using for this download.</p>
+              </div>
+              <ol>
+                <li><b>1</b><span>Click <strong>Start live view</strong>.</span></li>
+                <li><b>2</b><span>In the desktop picker, select your <strong>Chrome, Brave, or Firefox window</strong>.</span></li>
+                <li><b>3</b><span>Click <strong>Share</strong>. If no browser window is listed, choose <strong>Entire screen</strong>.</span></li>
+              </ol>
+              <small>Keep the browser open and visible while sharing. The preview stays on this computer.</small>
+            </aside>
+          )}
           <div className="activity-preview">
             {stream ? (
               <video
@@ -199,7 +232,9 @@ export function DownloadActivityPage() {
                 <strong>{previewEnabled ? 'Waiting for browser preview' : 'Preview hidden'}</strong>
                 <p>
                   {previewEnabled
-                    ? 'Click the browser extension icon and allow access to all sites. Keep the tracked tab selected in your browser.'
+                    ? isLinux
+                      ? 'Use the Linux sharing guide above to choose the browser window or entire screen.'
+                      : 'Click the browser extension icon and allow access to all sites. Keep the tracked tab selected in your browser.'
                     : 'The timeline continues and snapshots remain local while the picture is hidden.'}
                 </p>
               </div>
@@ -246,6 +281,40 @@ export function DownloadActivityPage() {
               {streamError}
             </p>
           )}
+          {needsSiteAccess && (
+            <aside className="activity-permission-guide" aria-label="Enable browser site access">
+              <div className="activity-permission-copy">
+                <span className="activity-overline">ONE-TIME BROWSER PERMISSION</span>
+                <strong>
+                  Let CineVault follow this page in {connectedBrowser.name}
+                </strong>
+                <p>
+                  You stay in control. Open the extension menu on the provider page and approve the
+                  browser prompt yourself.
+                </p>
+              </div>
+              <ol className="activity-permission-steps">
+                <li>
+                  <span><Puzzle size={17} /></span>
+                  <b>Open Extensions</b>
+                  <small>Click the puzzle-piece icon</small>
+                </li>
+                <li>
+                  <span><MousePointer2 size={17} /></span>
+                  <b>Choose CineVault</b>
+                  <small>Open its extension menu</small>
+                </li>
+                <li>
+                  <span>3</span>
+                  <b>Review access</b>
+                  <small>Approve only if you agree</small>
+                </li>
+              </ol>
+              <p className="activity-permission-footnote">
+                CineVault never approves browser permission prompts for you.
+              </p>
+            </aside>
+          )}
           <div className="activity-stage">
             <div className="activity-stage-art">
               <MonitorPlay size={34} />
@@ -280,10 +349,9 @@ export function DownloadActivityPage() {
           <div className="activity-browser-note">
             <ExternalLink size={16} />
             <p>
-              Start live view and choose your browser window. The video stays on this computer and
-              stops when you leave this screen or choose Stop live view. Switch to the browser to
-              interact. If the provider opens a different window, start live view again and select
-              that window.
+              {isLinux
+                ? 'The selected browser window is shown here. Click Stop live view when you are done; the preview is not uploaded.'
+                : 'Start live view and choose your browser window. The video stays on this computer and stops when you leave this screen or choose Stop live view. Switch to the browser to interact. If the provider opens a different window, start live view again and select that window.'}
             </p>
           </div>
           {handoff.title && (

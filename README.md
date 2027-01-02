@@ -125,7 +125,7 @@ The activity view shows reported browser steps and a preparation percentage when
 
 To see continuous video, click **Start live view** and choose your Chrome, Brave, or Firefox window in the window picker. Screen sharing is optional and requires your action. The stream stays on your computer, contains video without audio, and stops when you select **Stop live view**, leave the activity view, or the download handoff ends. Use the browser to click or type. If the provider opens a different browser window, stop the view and select the new window.
 
-On macOS, allow screen recording for CineVault in **System Settings → Privacy & Security → Screen & System Audio Recording** if prompted. On Linux, your desktop or screen-sharing portal may ask you to select or permit a window. If a window is minimized, covered, unavailable to the operating system, or closed, the preview can pause or end. You can still follow the activity timeline.
+On macOS, allow screen recording for CineVault in **System Settings → Privacy & Security → Screen & System Audio Recording** if prompted. On Linux, choose the browser window in the desktop screen-sharing picker and click **Share**. If only screens are listed, choose **Entire screen** and keep the browser visible. If the picker is cancelled, start live view again. If a window is minimized, covered, unavailable to the operating system, or closed, the preview can pause or end. You can still follow the activity timeline.
 
 ## Data, backups, and privacy
 
