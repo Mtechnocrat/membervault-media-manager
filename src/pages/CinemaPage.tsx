@@ -1,5 +1,4 @@
 import { CatalogBrowserActions } from '../components/download/CatalogBrowserActions';
-import { FlowArtwork } from '../components/layout/FlowArtwork';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -358,6 +357,8 @@ export function CinemaPage() {
   const [results, setResults] = useState<CinemaLink[] | null>(null);
   const [picked, setPicked] = useState<CinemaLink | null>(null);
   const [suggestions, setSuggestions] = useState<CinemaLink[]>([]);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [suggestionsReady, setSuggestionsReady] = useState(false);
   const [index, setIndex] = useState(-1);
   const [focus, setFocus] = useState(false);
   const [error, setError] = useState('');
@@ -399,20 +400,33 @@ export function CinemaPage() {
     return data;
   }
   useEffect(() => {
-    if (!suggest) return;
+    if (!suggest) {
+      setSuggestLoading(false);
+      setSuggestionsReady(false);
+      return;
+    }
     let live = true;
     const timer = setTimeout(() => {
+      setSuggestions([]);
+      setSuggestLoading(true);
+      setSuggestionsReady(false);
       void lookup(industry, clean)
         .then((data) => {
           if (live) {
             setSuggestions(data.items.slice(0, 6));
+            setSuggestLoading(false);
+            setSuggestionsReady(true);
             setIndex(-1);
           }
         })
         .catch(() => {
-          if (live) setSuggestions([]);
+          if (live) {
+            setSuggestions([]);
+            setSuggestLoading(false);
+            setSuggestionsReady(true);
+          }
         });
-    }, 450);
+    }, 300);
     return () => {
       live = false;
       clearTimeout(timer);
@@ -427,6 +441,8 @@ export function CinemaPage() {
     setBusy(false);
     setError('');
     setSuggestions([]);
+    setSuggestLoading(false);
+    setSuggestionsReady(false);
     setIndex(-1);
     setBrowser('');
   }
@@ -479,17 +495,17 @@ export function CinemaPage() {
     const res = await window.memberVault.cinema.open({ industry, url });
     if (!res.ok) notify('error', res.error.message);
   }
-  const show = suggest && suggestions.length > 0;
+  const show = suggest && (suggestions.length > 0 || suggestLoading || suggestionsReady);
   return (
     <div className="cinema space-y-7 pb-8">
       <section className="vista">
-        <FlowArtwork />
+        <div className="vista-art" aria-hidden="true" />
         <div className="relative">
           <div className="eyebrow">
             <Clapperboard size={16} />
-            Cinema
+            Discover · Catalog search
           </div>
-          <h1>What’s on tonight?</h1>
+          <h1>Find your next watch.</h1>
           <div className="catalogs" data-catalog={industry}>
             {(Object.keys(catalogs) as Industry[]).map((key) => (
               <button
@@ -539,7 +555,11 @@ export function CinemaPage() {
                   setFocus(false);
                   setIndex(-1);
                 }
-                if (show && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                if (
+                  show &&
+                  suggestions.length > 0 &&
+                  (e.key === 'ArrowDown' || e.key === 'ArrowUp')
+                ) {
                   e.preventDefault();
                   setIndex((i) =>
                     e.key === 'ArrowDown'
@@ -580,6 +600,18 @@ export function CinemaPage() {
                     <TitleRow item={item} choose={() => choose(item)} />
                   </div>
                 ))}
+                {suggestLoading && (
+                  <p className="suggest-feedback" role="status">
+                    <LoaderCircle size={17} className="animate-spin" />
+                    Searching {source.name}…
+                  </p>
+                )}
+                {suggestionsReady && !suggestions.length && (
+                  <p className="suggest-feedback" role="status">
+                    No matching titles found in {source.name}. Keep typing or submit to open the
+                    catalog search.
+                  </p>
+                )}
               </div>
             )}
           </form>

@@ -15,13 +15,18 @@ export function TopBar({ onSetup }: { onSetup: () => void }) {
       </span>
       <div className="flex items-center gap-5">
         {page !== 'settings' && (
-          <button className="flex items-center gap-2 text-sm" onClick={onSetup}>
+          <button
+            className="flex items-center gap-2 text-sm"
+            onClick={onSetup}
+            title="Browser setup"
+          >
             <Puzzle size={16} />
             Browser setup
           </button>
         )}
         {page !== 'library' && (
           <button
+            title="Search library"
             onClick={() => {
               setGlobalSearch('');
               navigate('library');
@@ -33,6 +38,7 @@ export function TopBar({ onSetup }: { onSetup: () => void }) {
           </button>
         )}
         <button
+          title="Import media"
           className="mv-btn-secondary inline-flex items-center gap-2 px-4 py-2 text-sm"
           onClick={() => openImportMedia()}
         >

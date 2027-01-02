@@ -15,6 +15,15 @@ import { DownloadCaptureService } from './services/download/download-capture.ser
 // Must be called before app 'ready'
 registerMediaProtocolScheme();
 
+// Electron's Linux build needs the PipeWire capturer enabled for Wayland's
+// XDG desktop portal to provide getDisplayMedia streams.
+if (
+  process.platform === 'linux' &&
+  (process.env.XDG_SESSION_TYPE === 'wayland' || Boolean(process.env.WAYLAND_DISPLAY))
+) {
+  app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer');
+}
+
 let mainWindow: BrowserWindow | null = null;
 let dbManager: DatabaseManager | null = null;
 let logger: Logger | null = null;

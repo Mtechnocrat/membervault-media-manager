@@ -17,7 +17,8 @@ import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { formatBytes } from '../utils/format';
 
 export function SettingsPage() {
-  const { settings, reloadSettings, applyTheme, bumpRefresh, notify } = useApp();
+  const { settings, reloadSettings, applyTheme, textSize, setTextSize, bumpRefresh, notify } =
+    useApp();
   const [appInfo, setAppInfo] = useState<AppInfo | null>(null);
   const [storage, setStorage] = useState<StorageStats | null>(null);
   const [apiKeyInput, setApiKeyInput] = useState('');
@@ -176,6 +177,33 @@ export function SettingsPage() {
               </button>
             );
           })}
+        </div>
+        <div className="text-size-setting">
+          <div>
+            <strong>Interface text size</strong>
+            <p>Choose a comfortable reading size for menus and page content.</p>
+          </div>
+          <div className="text-size-options" role="group" aria-label="Interface text size">
+            {(
+              [
+                { id: 'normal', label: 'Standard', sample: '19px' },
+                { id: 'large', label: 'Large', sample: '21px' },
+                { id: 'largest', label: 'Extra large', sample: '23px' }
+              ] as const
+            ).map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={textSize === option.id}
+                onClick={() => setTextSize(option.id)}
+              >
+                <span aria-hidden="true" style={{ fontSize: option.sample }}>
+                  Aa
+                </span>
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 

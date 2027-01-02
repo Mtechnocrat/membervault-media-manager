@@ -45,7 +45,7 @@ export class SettingsRepository {
   public getSettings(): AppSettings {
     const rawTheme = this.getRaw(SETTING_KEYS.THEME);
     const theme: ThemeMode =
-      rawTheme === 'light' || rawTheme === 'dark' || rawTheme === 'system' ? rawTheme : 'dark';
+      rawTheme === 'light' || rawTheme === 'dark' || rawTheme === 'system' ? rawTheme : 'light';
 
     const rawImport = this.getRaw(SETTING_KEYS.DEFAULT_IMPORT_MODE);
     const defaultImportMode: StorageMode =

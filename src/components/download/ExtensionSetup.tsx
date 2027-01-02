@@ -1,8 +1,11 @@
+import { InstallVideo } from './InstallVideo';
 import { useBrowserConnection } from './useBrowserConnection';
 import { useState } from 'react';
 import {
   ArrowUpRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   FolderOpen,
   Globe,
@@ -57,6 +60,19 @@ export function ExtensionSetup() {
           ))}
         </div>
       </div>
+      <details
+        onToggle={(event) => {
+          if (!event.currentTarget.open) event.currentTarget.querySelector('video')?.pause();
+        }}
+        className="install-replay"
+        key={'demo-' + browser}
+      >
+        <summary>
+          Watch the {{ chrome: 'Chrome', brave: 'Brave', firefox: 'Firefox' }[browser]} installation
+          video
+        </summary>
+        <InstallVideo browser={browser} />
+      </details>
       <SetupSteps
         key={browser}
         browser={browser}
@@ -80,6 +96,7 @@ function SetupSteps({
   const name = { chrome: 'Chrome', brave: 'Brave', firefox: 'Firefox' }[browser];
   const { status, connected, offline, supportsProvider } = useBrowserConnection(browser);
   const [attempt, setAttempt] = useState<'idle' | 'manual' | 'waiting'>('idle');
+  const [guideStep, setGuideStep] = useState(0);
   const [path, setPath] = useState('');
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');
@@ -96,7 +113,10 @@ function SetupSteps({
         return;
       }
       if (result.data.path) setPath(result.data.path);
-      if (action === 'start') setAttempt(result.data.launched ? 'waiting' : 'manual');
+      if (action === 'start') {
+        setAttempt(result.data.launched ? 'waiting' : 'manual');
+        setGuideStep(1);
+      }
       setFeedback(
         action === 'folder'
           ? 'Folder opened'
@@ -112,7 +132,6 @@ function SetupSteps({
       setRunning(false);
     }
   }
-  const unit = firefox ? 'manifest.json' : 'the ' + name + ' folder';
   return (
     <div className="setup-steps">
       <div className="bridge-status" data-connected={connected} role="status">
@@ -150,71 +169,131 @@ function SetupSteps({
         </p>
       )}
       {!supportsProvider && (
-        <ol>
-          <li>
-            <span>1</span>
+        <section className="extension-guide" aria-label="Install the CineVault browser extension">
+          <div className="extension-guide-heading">
             <div>
-              <strong>Open the extensions page</strong>
-              <p>
-                CineVault copies the path to {unit} and asks {name} to open its setup page.
-              </p>
+              <span className="extension-guide-kicker">3-step setup</span>
+              <h3>Add CineVault to {name}</h3>
+            </div>
+            <span className="extension-guide-count">0{guideStep + 1} / 03</span>
+          </div>
+          <div className="extension-guide-steps" role="group" aria-label="Setup steps">
+            {[
+              'Prepare extension',
+              firefox ? 'Load temporary add-on' : 'Enable developer mode',
+              'Choose extension folder'
+            ].map((label, step) => (
               <button
-                disabled={pending}
-                className="mv-btn-primary"
-                onClick={() => void run('start')}
+                key={label}
+                type="button"
+                className="extension-guide-tab"
+                data-active={guideStep === step}
+                aria-current={guideStep === step ? 'step' : undefined}
+                onClick={() => setGuideStep(step)}
               >
-                {pending ? (
-                  <LoaderCircle className="animate-spin" size={15} />
-                ) : (
-                  <ArrowUpRight size={16} />
-                )}
-                Copy path &amp; open {name}
+                <span>0{step + 1}</span>
+                {label}
               </button>
-              {waiting && (
-                <div className="setup-address">
+            ))}
+          </div>
+          <div className="extension-guide-panel" key={guideStep}>
+            <div className="extension-guide-number">0{guideStep + 1}</div>
+            <div className="extension-guide-copy">
+              {guideStep === 0 ? (
+                <>
+                  <strong>Open the extensions page</strong>
                   <p>
-                    {attempt === 'manual'
-                      ? 'Could not launch ' + name + '. Open it and paste this address.'
-                      : 'If the page didn’t open, paste this address in ' + name + '.'}
+                    CineVault already includes the extension. Prepare its local folder, copy its
+                    path, and open {name}’s extension manager.
                   </p>
-                  <button type="button" disabled={pending} onClick={() => void run('address')}>
-                    <code>{setupPages[browser]}</code>
-                    <Copy size={13} />
+                  <button
+                    disabled={pending}
+                    className="mv-btn-primary extension-guide-action"
+                    onClick={() => void run('start')}
+                  >
+                    {pending ? (
+                      <LoaderCircle className="animate-spin" size={17} />
+                    ) : (
+                      <ArrowUpRight size={17} />
+                    )}
+                    Prepare extension &amp; open {name}
                   </button>
-                </div>
+                  {waiting && (
+                    <div className="setup-address">
+                      <p>
+                        {attempt === 'manual'
+                          ? 'Could not open the manager automatically. Open this address in ' +
+                            name +
+                            '.'
+                          : 'If the manager did not open, use this address in ' + name + '.'}
+                      </p>
+                      <button type="button" disabled={pending} onClick={() => void run('address')}>
+                        <code>{setupPages[browser]}</code>
+                        <Copy size={15} />
+                      </button>
+                    </div>
+                  )}
+                </>
+              ) : guideStep === 1 ? (
+                <>
+                  <strong>
+                    {firefox
+                      ? 'Choose Load Temporary Add-on'
+                      : 'Turn on Developer mode, then choose Load unpacked'}
+                  </strong>
+                  <p>
+                    In the extension manager, use the browser’s install control. On Chrome or Brave,
+                    switch on Developer mode first. Firefox uses a temporary add-on and removes it
+                    when Firefox restarts.
+                  </p>
+                  <div className="extension-guide-tip">
+                    <Globe size={17} />
+                    {firefox
+                      ? 'Choose the manifest.json file in the folder.'
+                      : 'Choose the prepared browser folder. On Linux, Ctrl+L opens the path field.'}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <strong>Choose the folder prepared by CineVault</strong>
+                  <p>
+                    Paste the copied location into the file picker and load it. Afterward, click the
+                    CineVault toolbar icon to check the connection and review any optional site
+                    access request yourself.
+                  </p>
+                  <div className="setup-actions">
+                    <button disabled={pending} onClick={() => void run('path')}>
+                      <Copy size={15} />
+                      Copy path
+                    </button>
+                    <button disabled={pending} onClick={() => void run('folder')}>
+                      <FolderOpen size={15} />
+                      Show folder
+                    </button>
+                  </div>
+                  {path && <code className="setup-path">{path}</code>}
+                </>
               )}
             </div>
-          </li>
-          <li>
-            <span>2</span>
-            <div>
-              <strong>
-                {firefox
-                  ? 'Choose Load Temporary Add-on'
-                  : 'Enable Developer mode and choose Load unpacked'}
-              </strong>
-              <p>
-                Paste the copied path into the file picker
-                {firefox ? ' and open manifest.json.' : ' and select the folder.'} On Linux, press
-                Ctrl+L to enter a path.
-              </p>
-              {firefox && (
-                <p>Firefox removes temporary add-ons at restart. Allow local access if prompted.</p>
-              )}
-              <div className="setup-actions">
-                <button disabled={pending} onClick={() => void run('path')}>
-                  <Copy size={14} />
-                  Copy path
-                </button>
-                <button disabled={pending} onClick={() => void run('folder')}>
-                  <FolderOpen size={14} />
-                  Show folder
-                </button>
-              </div>
-              {path && <code className="setup-path">{path}</code>}
-            </div>
-          </li>
-        </ol>
+          </div>
+          <div className="extension-guide-controls">
+            <button
+              type="button"
+              disabled={guideStep === 0}
+              onClick={() => setGuideStep((step) => Math.max(0, step - 1))}
+            >
+              <ChevronLeft size={16} /> Previous
+            </button>
+            <span>Browser confirmation is required to finish installation.</span>
+            <button
+              type="button"
+              disabled={guideStep === 2}
+              onClick={() => setGuideStep((step) => Math.min(2, step + 1))}
+            >
+              Next <ChevronRight size={16} />
+            </button>
+          </div>
+        </section>
       )}
       {supportsProvider && (
         <p className="setup-feedback">
