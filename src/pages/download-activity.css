@@ -507,3 +507,129 @@
   font-size: 13px;
   margin-top: 12px;
 }
+.activity-permission-guide {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--bg-surface-2));
+  animation: permission-guide-in 0.35s ease-out both;
+}
+.activity-linux-guide {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-surface-2);
+}
+.activity-linux-guide > div {
+  display: grid;
+  gap: 4px;
+}
+.activity-linux-guide > div > strong {
+  font-size: 14px;
+}
+.activity-linux-guide p,
+.activity-linux-guide small {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.activity-linux-guide ol {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.activity-linux-guide li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+}
+.activity-linux-guide li > b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.activity-linux-guide > small {
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+.activity-permission-copy {
+  display: grid;
+  gap: 6px;
+}
+.activity-permission-copy > strong {
+  font-size: 15px;
+}
+.activity-permission-copy > p,
+.activity-permission-footnote {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.activity-permission-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  padding: 0;
+  list-style: none;
+}
+.activity-permission-steps li {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  padding: 11px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-surface);
+  font-size: 12px;
+}
+.activity-permission-steps li > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  animation: permission-guide-pulse 2.1s ease-in-out infinite;
+}
+.activity-permission-steps li:nth-child(2) > span {
+  animation-delay: 0.45s;
+}
+.activity-permission-steps li:nth-child(3) > span {
+  animation-delay: 0.9s;
+}
+.activity-permission-steps small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+.activity-permission-footnote {
+  margin-top: 10px;
+}
+@keyframes permission-guide-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes permission-guide-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50% { box-shadow: 0 0 0 5px var(--accent-soft); }
+}
+@media (max-width: 680px) {
+  .activity-permission-steps { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .activity-permission-guide,
+  .activity-permission-steps li > span { animation: none; }
+}

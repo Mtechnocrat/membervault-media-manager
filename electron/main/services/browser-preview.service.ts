@@ -3,8 +3,18 @@ import { desktopCapturer, dialog, session, type BrowserWindow } from 'electron';
 // The renderer must ask from a user gesture. A native dialog lets the user
 // choose the window each time, and no screen or audio is selected implicitly.
 export function installBrowserPreview(getMainWindow: () => BrowserWindow | null) {
+  // Linux desktops use the PipeWire/desktop portal picker. Enumerating sources
+  // here and then opening our own dialog can create a second portal session.
+  if (process.platform === 'linux') return;
+
   let choosing = false;
   session.defaultSession.setDisplayMediaRequestHandler((request, callback) => {
+    let answered = false;
+    const respond = (source: Parameters<typeof callback>[0]) => {
+      if (answered) return;
+      answered = true;
+      callback(source);
+    };
     const window = getMainWindow();
     if (
       !window ||
@@ -15,7 +25,7 @@ export function installBrowserPreview(getMainWindow: () => BrowserWindow | null)
       request.audioRequested ||
       choosing
     ) {
-      callback({});
+      respond({});
       return;
     }
     choosing = true;
@@ -37,7 +47,7 @@ export function installBrowserPreview(getMainWindow: () => BrowserWindow | null)
           )
           .slice(0, 12);
         if (!sources.length || window.isDestroyed()) {
-          callback({});
+          respond({});
           return;
         }
         const choices = sources.map((source) =>
@@ -55,10 +65,10 @@ export function installBrowserPreview(getMainWindow: () => BrowserWindow | null)
         });
         const selected = sources[response.response - 1];
         if (!selected || window.isDestroyed() || request.frame !== window.webContents.mainFrame)
-          callback({});
-        else callback({ video: selected });
+          respond({});
+        else respond({ video: selected });
       } catch {
-        callback({});
+        respond({});
       } finally {
         choosing = false;
       }

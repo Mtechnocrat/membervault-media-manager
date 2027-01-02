@@ -115,13 +115,12 @@ export function registerCinemaHandlers(ctx: AppContext) {
             ctx.handoff.providerLaunchUrl ?? new URL(choiceUrl ?? url).href,
             ctx.settingsRepo.getSettings().catalogBrowser
           );
-          if (choiceUrl) {
-            const win = ctx.getMainWindow();
-            if (win && !win.isDestroyed()) {
-              if (win.isMinimized()) win.restore();
-              win.show();
-              win.focus();
-            }
+          // Start the browser handoff without leaving CineVault in the background.
+          const win = ctx.getMainWindow();
+          if (win && !win.isDestroyed()) {
+            if (win.isMinimized()) win.restore();
+            win.show();
+            win.focus();
           }
         } catch (err) {
           if (ctx.handoff.current === waiting) ctx.handoff.clear();
